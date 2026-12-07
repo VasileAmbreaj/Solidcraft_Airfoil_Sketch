@@ -102,6 +102,9 @@
       input) — 25 passed
 - [x] Add and run 10 unit tests for the dialog-hook patch output
 - [x] Package the `.zip` and write a README (`airfoil-sketch.zip`, `README.md`)
+- [x] Add the Workshop listing manifest (`solidcraft-workshop.json`) with the
+      `airfoil-sketch.zip` package and `docs/cover.png`; publishing still needs a
+      `v0.3.0` tag on the default branch.
 - [x] `cargo clippy` clean
 - [x] Install the plugin in the SolidCraft UI and try both ribbon tools
       (0.3.0: Create preview and Update on 0.57.0).

@@ -1,5 +1,7 @@
 # Airfoil Sketch
 
+![Airfoil Sketch](docs/cover.png)
+
 A SolidCraft command plugin that draws a **parametric airfoil sketch** from:
 
 - a **NACA 4-digit** code (NACA 0012, NACA 2412, NACA 4415, …), generated from
@@ -210,3 +212,14 @@ Development aids (a control-channel client and NACA reference coordinates) are i
 
 This writes `airfoil-sketch.zip` with `plugin.json`, `airfoil-sketch.wasm` and
 `icons/`, without the tests. Set `SOLIDCRAFT_CLI` as above if needed.
+
+## Publishing
+
+`solidcraft-workshop.json` at the repository root lists this plugin on the
+[SolidCraft Workshop](https://workshop.solidcraft.io). It uses
+`airfoil-sketch.zip` as the package and `docs/cover.png` as the cover. To publish
+a version, rebuild the zip from the same `plugin.json`, commit it with this file
+and the cover on the default branch, make `solidcraft-workshop.json`'s `version`
+match, then push a tag named `v0.3.0` (or `0.3.0`). The Workshop reads the files
+at that tag. See
+[Publishing on the SolidCraft Workshop](https://workshop.solidcraft.io/docs/publishing).
