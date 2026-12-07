@@ -1,0 +1,13 @@
+{
+  "entry": "create",
+  "params": {
+    "name": "TooMany",
+    "plane": "XZ",
+    "airfoil": "NACA 0012",
+    "chord": 100,
+    "points": 202
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

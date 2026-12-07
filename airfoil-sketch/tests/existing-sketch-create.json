@@ -1,0 +1,26 @@
+{
+  "entry": "create",
+  "design": "existing-sketch.json",
+  "params": {
+    "existing": true,
+    "sketch": [
+      {"kind": "external_sketch_curve", "type": "external_sketch_curve", "sketch": 1, "sketch_name": "Panel Wing", "id": "l1"}
+    ],
+    "airfoil": "NACA 0012",
+    "chord": 80,
+    "points": 40
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "sketch": "Panel Wing",
+        "prefix": "Panel_Wing",
+        "airfoil": "NACA 0012",
+        "flip": false,
+        "points": 40,
+        "trailing_edge": "closed",
+        "added_to_existing": true
+      }
+    }
+  }
+}

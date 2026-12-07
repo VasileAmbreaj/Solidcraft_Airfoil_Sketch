@@ -1,0 +1,573 @@
+{
+  "id": "airfoil-sketch",
+  "name": "Airfoil Sketch",
+  "version": "0.3.0",
+  "description": "Draw parametric airfoil sketches: NACA 4/5-digit, named profiles (MH 60, RG 15, ...), or pasted coordinates, with live chord, tilt and origin parameters.",
+  "min_host_version": "0.57.0",
+  "capabilities": [
+    "commands@0.2",
+    "dialog@0.1"
+  ],
+  "runtime": {
+    "module": "airfoil-sketch.wasm",
+    "commands": [
+      "parameters.add",
+      "parameters.change",
+      "parameters.list",
+      "sketch.create",
+      "sketch.delete",
+      "sketch.edit",
+      "sketch.finish",
+      "sketch.inspect",
+      "sketch.line",
+      "sketch.redefine",
+      "sketch.spline.fit_point",
+      "surface.patch",
+      "plugin.preview",
+      "view.fit"
+    ],
+    "entries": [
+      {
+        "name": "create",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "required": [
+            "name",
+            "sketch",
+            "plane_face"
+          ],
+          "properties": {
+            "existing": {
+              "type": "boolean",
+              "title": "Add to existing sketch",
+              "description": "Turn it on to add the airfoil to a sketch you already have.",
+              "default": false,
+              "x-solidcraft-section": "Sketch"
+            },
+            "sketch": {
+              "type": "array",
+              "title": "Existing sketch",
+              "description": "Click a curve or profile of the sketch to add the airfoil to.",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object"
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "sketch_curve",
+                  "profile"
+                ]
+              },
+              "x-solidcraft-visible-when": {
+                "eq": true,
+                "field": "existing"
+              }
+            },
+            "name": {
+              "type": "string",
+              "title": "Sketch name",
+              "description": "Also the prefix of the parameters created for this sketch, for example Wing_chord. Change it if you want another name.",
+              "minLength": 1,
+              "maxLength": 48,
+              "default": "Airfoil",
+              "x-solidcraft-visible-when": {
+                "eq": false,
+                "field": "existing"
+              }
+            },
+            "plane": {
+              "type": "string",
+              "title": "Plane",
+              "description": "The sketch plane. XZ is the default. Pick a planar face in the viewport, or name a construction plane below.",
+              "default": "XZ",
+              "oneOf": [
+                {
+                  "const": "XZ",
+                  "title": "XZ (default)"
+                },
+                {
+                  "const": "XY",
+                  "title": "XY"
+                },
+                {
+                  "const": "YZ",
+                  "title": "YZ"
+                },
+                {
+                  "const": "picked",
+                  "title": "Pick a face\u2026"
+                },
+                {
+                  "const": "construction",
+                  "title": "Construction plane\u2026"
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "eq": false,
+                "field": "existing"
+              }
+            },
+            "plane_name": {
+              "type": "string",
+              "title": "Construction plane",
+              "description": "Name or feature id of the construction plane.",
+              "default": "",
+              "maxLength": 200,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "eq": false,
+                    "field": "existing"
+                  },
+                  {
+                    "eq": "construction",
+                    "field": "plane"
+                  }
+                ]
+              }
+            },
+            "plane_face": {
+              "type": "array",
+              "title": "Picked plane",
+              "description": "Click a planar face in the viewport or the browser to use its plane.",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object"
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              },
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "eq": false,
+                    "field": "existing"
+                  },
+                  {
+                    "eq": "picked",
+                    "field": "plane"
+                  }
+                ]
+              }
+            },
+            "flip": {
+              "type": "boolean",
+              "title": "Flip profile",
+              "description": "Turn the airfoil over about the sketch X axis if it appears upside down.",
+              "default": false,
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "picked",
+                  "field": "plane"
+                }
+              }
+            },
+            "named_airfoil": {
+              "type": "string",
+              "title": "Named airfoil",
+              "description": "Pick one of the bundled profiles. It takes precedence over the Airfoil field.",
+              "default": "",
+              "oneOf": [
+                {
+                  "const": "",
+                  "title": "NACA / type below"
+                },
+                {
+                  "const": "MH 60",
+                  "title": "MH 60"
+                },
+                {
+                  "const": "MH 32",
+                  "title": "MH 32"
+                },
+                {
+                  "const": "MH 45",
+                  "title": "MH 45"
+                },
+                {
+                  "const": "RG 15",
+                  "title": "RG 15"
+                },
+                {
+                  "const": "RG 14",
+                  "title": "RG 14"
+                },
+                {
+                  "const": "RG 12",
+                  "title": "RG 12"
+                },
+                {
+                  "const": "SD7037",
+                  "title": "SD7037"
+                },
+                {
+                  "const": "S1223",
+                  "title": "S1223"
+                },
+                {
+                  "const": "E387",
+                  "title": "E387"
+                },
+                {
+                  "const": "FX 63-137",
+                  "title": "FX 63-137"
+                },
+                {
+                  "const": "Clark Y",
+                  "title": "Clark Y"
+                }
+              ],
+              "x-solidcraft-section": "Profile"
+            },
+            "airfoil": {
+              "type": "string",
+              "title": "Airfoil",
+              "description": "A NACA 4/5-digit code (NACA 2412, NACA 23012) or a named profile (MH 60, RG 15). Use custom to paste coordinates below.",
+              "default": "NACA 2412",
+              "maxLength": 40,
+              "x-solidcraft-visible-when": {
+                "eq": "",
+                "field": "named_airfoil"
+              }
+            },
+            "coordinates": {
+              "type": "string",
+              "title": "Coordinates",
+              "description": "Selig or Lednicer .dat text, for example from the UIUC airfoil database. Used when Airfoil is custom.",
+              "default": "",
+              "maxLength": 60000,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "eq": "",
+                    "field": "named_airfoil"
+                  },
+                  {
+                    "field": "airfoil",
+                    "in": [
+                      "custom",
+                      "Custom",
+                      "CUSTOM"
+                    ]
+                  }
+                ]
+              }
+            },
+            "points": {
+              "type": "integer",
+              "title": "Points",
+              "description": "Points around the closed profile, upper and lower together. The leading and trailing edges are shared. At most 200.",
+              "default": 80,
+              "minimum": 16,
+              "maximum": 200
+            },
+            "chord": {
+              "type": "number",
+              "title": "Chord",
+              "description": "Chord length in mm.",
+              "default": 100,
+              "exclusiveMinimum": 0,
+              "unit": "mm",
+              "x-solidcraft-section": "Placement"
+            },
+            "tilt": {
+              "type": "number",
+              "title": "Tilt",
+              "description": "Nose-up rotation in degrees about the origin (the leading edge).",
+              "default": 0,
+              "minimum": -90,
+              "maximum": 90,
+              "unit": "\u00b0"
+            },
+            "origin_x": {
+              "type": "number",
+              "title": "Origin X",
+              "description": "Sketch-plane X of the leading edge, in mm.",
+              "default": 0,
+              "unit": "mm"
+            },
+            "origin_y": {
+              "type": "number",
+              "title": "Origin Y",
+              "description": "Sketch-plane Y of the leading edge, in mm.",
+              "default": 0,
+              "unit": "mm"
+            }
+          },
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-icon": "icons/airfoil.svg"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "label": "Airfoil Sketch",
+            "name": "Model"
+          }
+        ]
+      },
+      {
+        "name": "rebuild",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "required": [
+            "sketch",
+            "plane_face",
+            "chord",
+            "tilt",
+            "origin_x",
+            "origin_y",
+            "points"
+          ],
+          "properties": {
+            "sketch": {
+              "type": "array",
+              "title": "Sketch",
+              "description": "Click a curve or profile of the airfoil sketch to update.",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object"
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "sketch_curve",
+                  "profile"
+                ]
+              },
+              "x-solidcraft-section": "Sketch"
+            },
+            "plane": {
+              "type": "string",
+              "title": "Plane",
+              "description": "Keep the sketch where it is, or move it to another base plane, a planar face, or a construction plane.",
+              "default": "",
+              "oneOf": [
+                {
+                  "const": "",
+                  "title": "(Keep current)"
+                },
+                {
+                  "const": "XZ",
+                  "title": "XZ"
+                },
+                {
+                  "const": "XY",
+                  "title": "XY"
+                },
+                {
+                  "const": "YZ",
+                  "title": "YZ"
+                },
+                {
+                  "const": "picked",
+                  "title": "Pick a face\u2026"
+                },
+                {
+                  "const": "construction",
+                  "title": "Construction plane\u2026"
+                }
+              ]
+            },
+            "plane_name": {
+              "type": "string",
+              "title": "Construction plane",
+              "description": "Name or feature id of the construction plane.",
+              "default": "",
+              "maxLength": 200,
+              "x-solidcraft-visible-when": {
+                "eq": "construction",
+                "field": "plane"
+              }
+            },
+            "plane_face": {
+              "type": "array",
+              "title": "Picked plane",
+              "description": "Click a planar face in the viewport or the browser to move the sketch onto it.",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object"
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              },
+              "x-solidcraft-visible-when": {
+                "eq": "picked",
+                "field": "plane"
+              }
+            },
+            "flip": {
+              "type": "boolean",
+              "title": "Flip profile",
+              "description": "Turn the sketch over about its X axis if the airfoil appears upside down.",
+              "default": false,
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "picked",
+                  "field": "plane"
+                }
+              }
+            },
+            "named_airfoil": {
+              "type": "string",
+              "title": "Named airfoil",
+              "description": "Pick a bundled profile, or keep the sketch's current profile.",
+              "default": "",
+              "oneOf": [
+                {
+                  "const": "",
+                  "title": "NACA / type below"
+                },
+                {
+                  "const": "MH 60",
+                  "title": "MH 60"
+                },
+                {
+                  "const": "MH 32",
+                  "title": "MH 32"
+                },
+                {
+                  "const": "MH 45",
+                  "title": "MH 45"
+                },
+                {
+                  "const": "RG 15",
+                  "title": "RG 15"
+                },
+                {
+                  "const": "RG 14",
+                  "title": "RG 14"
+                },
+                {
+                  "const": "RG 12",
+                  "title": "RG 12"
+                },
+                {
+                  "const": "SD7037",
+                  "title": "SD7037"
+                },
+                {
+                  "const": "S1223",
+                  "title": "S1223"
+                },
+                {
+                  "const": "E387",
+                  "title": "E387"
+                },
+                {
+                  "const": "FX 63-137",
+                  "title": "FX 63-137"
+                },
+                {
+                  "const": "Clark Y",
+                  "title": "Clark Y"
+                }
+              ],
+              "x-solidcraft-section": "Profile"
+            },
+            "airfoil": {
+              "type": "string",
+              "title": "Airfoil",
+              "description": "A NACA 4/5-digit code or a named profile. Empty keeps the current profile; type custom to paste coordinates.",
+              "default": "",
+              "maxLength": 40,
+              "x-solidcraft-visible-when": {
+                "eq": "",
+                "field": "named_airfoil"
+              }
+            },
+            "coordinates": {
+              "type": "string",
+              "title": "Coordinates",
+              "description": "New Selig or Lednicer .dat text. Empty keeps the stored coordinates.",
+              "default": "",
+              "maxLength": 60000,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "eq": "",
+                    "field": "named_airfoil"
+                  },
+                  {
+                    "field": "airfoil",
+                    "in": [
+                      "custom",
+                      "Custom",
+                      "CUSTOM"
+                    ]
+                  }
+                ]
+              }
+            },
+            "points": {
+              "type": "integer",
+              "title": "Points",
+              "description": "Points around the profile, 16 to 200 and even.",
+              "minimum": 16,
+              "maximum": 200
+            },
+            "chord": {
+              "type": "number",
+              "title": "Chord",
+              "description": "Chord length in mm.",
+              "exclusiveMinimum": 0,
+              "unit": "mm",
+              "x-solidcraft-section": "Placement"
+            },
+            "tilt": {
+              "type": "number",
+              "title": "Tilt",
+              "description": "Nose-up rotation in degrees about the origin (the leading edge).",
+              "minimum": -90,
+              "maximum": 90,
+              "unit": "\u00b0"
+            },
+            "origin_x": {
+              "type": "number",
+              "title": "Origin X",
+              "description": "Sketch-plane X of the leading edge, in mm.",
+              "unit": "mm"
+            },
+            "origin_y": {
+              "type": "number",
+              "title": "Origin Y",
+              "description": "Sketch-plane Y of the leading edge, in mm.",
+              "unit": "mm"
+            }
+          },
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-icon": "icons/airfoil.svg"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "label": "Update Airfoil",
+            "name": "Model"
+          }
+        ]
+      }
+    ],
+    "limits": {
+      "fuel": 2000000000,
+      "memory_mib": 32,
+      "deadline_ms": 10000,
+      "host_calls": 64
+    }
+  }
+}

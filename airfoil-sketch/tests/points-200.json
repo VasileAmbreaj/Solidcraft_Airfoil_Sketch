@@ -1,0 +1,22 @@
+{
+  "entry": "create",
+  "params": {
+    "name": "MaxPoints",
+    "plane": "XZ",
+    "airfoil": "NACA 0012",
+    "chord": 100,
+    "points": 200
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "sketch": "MaxPoints",
+        "airfoil": "NACA 0012",
+        "plane": "XZ",
+        "flip": true,
+        "points": 200,
+        "trailing_edge": "closed"
+      }
+    }
+  }
+}

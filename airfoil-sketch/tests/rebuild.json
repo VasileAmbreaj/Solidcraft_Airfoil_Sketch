@@ -1,0 +1,26 @@
+{
+  "entry": "rebuild",
+  "design": "rebuild-design.json",
+  "params": {
+    "sketch": [
+      {"kind": "sketch_curve", "type": "sketch_curve", "sketch": 1, "sketch_name": "AF"}
+    ],
+    "chord": 100,
+    "tilt": 0,
+    "origin_x": 0,
+    "origin_y": 0,
+    "points": 40,
+    "airfoil": "NACA 0012"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "sketch": "AF",
+        "airfoil": "NACA 0012",
+        "points": 40,
+        "trailing_edge": "closed",
+        "redrawn": true
+      }
+    }
+  }
+}

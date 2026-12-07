@@ -1,0 +1,14 @@
+{
+  "entry": "create",
+  "params": {
+    "name": "1 bad name",
+    "plane": "XY",
+    "airfoil": "NACA 2412",
+    "chord": 100,
+    "points": 80
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "start with a letter"
+  }
+}

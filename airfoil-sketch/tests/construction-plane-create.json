@@ -1,0 +1,24 @@
+{
+  "entry": "create",
+  "design": "construction-plane.json",
+  "params": {
+    "name": "OnPlane",
+    "plane": "construction",
+    "plane_name": "AirfoilPlane",
+    "airfoil": "NACA 0012",
+    "chord": 80,
+    "points": 40
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "sketch": "OnPlane",
+        "airfoil": "NACA 0012",
+        "plane": "AirfoilPlane",
+        "flip": false,
+        "points": 40,
+        "trailing_edge": "closed"
+      }
+    }
+  }
+}

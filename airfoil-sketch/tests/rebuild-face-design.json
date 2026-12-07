@@ -1,0 +1,525 @@
+{
+  "format": "solidcraft/81",
+  "format_pending": [
+    "obj-fan-diagonals"
+  ],
+  "name": "rebuild-face-design",
+  "units": "mm",
+  "params": [
+    {
+      "name": "AF_chord",
+      "expr": "20",
+      "unit": "mm",
+      "comment": "Chord of the `AF` airfoil sketch, in mm. The sketch's points reference it, so changing it scales the profile.",
+      "model": false
+    },
+    {
+      "name": "AF_tilt",
+      "expr": "0",
+      "unit": "deg",
+      "comment": "Nose-up tilt of the `AF` airfoil in degrees, about its origin (the leading edge). The sketch's points reference it, so changing it rotates the profile.",
+      "model": false
+    },
+    {
+      "name": "AF_origin_x",
+      "expr": "5",
+      "unit": "mm",
+      "comment": "Sketch-plane X of the `AF` airfoil's origin (leading edge), in mm. The sketch's points reference it.",
+      "model": false
+    },
+    {
+      "name": "AF_origin_y",
+      "expr": "5",
+      "unit": "mm",
+      "comment": "Sketch-plane Y of the `AF` airfoil's origin (leading edge), in mm. The sketch's points reference it.",
+      "model": false
+    },
+    {
+      "name": "AF_points",
+      "expr": "40",
+      "unit": "",
+      "comment": "Points around the `AF` airfoil profile; the leading and trailing edges are shared. Edit it, then run Update Airfoil to redraw.",
+      "model": false
+    }
+  ],
+  "text_params": [
+    {
+      "name": "AF_airfoil",
+      "text": "NACA 0012",
+      "comment": "Profile of the `AF` airfoil sketch: a NACA 4/5-digit code, a named profile (MH 60, RG 15, ...), or `custom`. Edit it, then run Update Airfoil to redraw."
+    }
+  ],
+  "features": [
+    {
+      "id": 1,
+      "name": "Box1",
+      "suppressed": false,
+      "body_names": [
+        "Body1"
+      ],
+      "param_names": [
+        "d1",
+        "d2",
+        "d3"
+      ],
+      "type": "box",
+      "corner": [0.0, 0.0, 0.0],
+      "length": "20",
+      "width": "10",
+      "height": "3",
+      "operation": "new_body"
+    },
+    {
+      "id": 2,
+      "name": "AF",
+      "suppressed": false,
+      "type": "sketch",
+      "plane": {
+        "type": "flipped",
+        "base": {
+          "type": "origin",
+          "name": "XZ"
+        }
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "p1",
+            "pos": [25.0, 5.0],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (1 * cos(AF_tilt) + (0) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(1) * sin(AF_tilt) + (0) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p2",
+            "pos": [24.87688340596, 5.01782372688],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.993844170298 * cos(AF_tilt) + (0.000891186344) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.993844170298) * sin(AF_tilt) + (0.000891186344) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p3",
+            "pos": [24.51056516296, 5.07002724518],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.975528258148 * cos(AF_tilt) + (0.003501362259) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.975528258148) * sin(AF_tilt) + (0.003501362259) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p4",
+            "pos": [23.91006524188, 5.15301643294],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.945503262094 * cos(AF_tilt) + (0.007650821647) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.945503262094) * sin(AF_tilt) + (0.007650821647) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p5",
+            "pos": [23.09016994374, 5.26141891376],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.904508497187 * cos(AF_tilt) + (0.013070945688) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.904508497187) * sin(AF_tilt) + (0.013070945688) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p6",
+            "pos": [22.071067811859997, 5.3887695288],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.853553390593 * cos(AF_tilt) + (0.01943847644) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.853553390593) * sin(AF_tilt) + (0.01943847644) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p7",
+            "pos": [20.87785252292, 5.52809299944],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.793892626146 * cos(AF_tilt) + (0.026404649972) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.793892626146) * sin(AF_tilt) + (0.026404649972) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p8",
+            "pos": [19.5399049974, 5.67220859958],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.72699524987 * cos(AF_tilt) + (0.033610429979) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.72699524987) * sin(AF_tilt) + (0.033610429979) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p9",
+            "pos": [18.09016994374, 5.8137236771000005],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.654508497187 * cos(AF_tilt) + (0.040686183855) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.654508497187) * sin(AF_tilt) + (0.040686183855) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p10",
+            "pos": [16.564344650400002, 5.9448429781000005],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.57821723252 * cos(AF_tilt) + (0.047242148905) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.57821723252) * sin(AF_tilt) + (0.047242148905) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p11",
+            "pos": [15.0, 6.05723004002],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.5 * cos(AF_tilt) + (0.052861502001) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.5) * sin(AF_tilt) + (0.052861502001) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p12",
+            "pos": [13.4356553496, 6.1421646460799995],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.42178276748 * cos(AF_tilt) + (0.057108232304) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.42178276748) * sin(AF_tilt) + (0.057108232304) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p13",
+            "pos": [11.90983005626, 6.19113528936],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.345491502813 * cos(AF_tilt) + (0.059556764468) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.345491502813) * sin(AF_tilt) + (0.059556764468) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p14",
+            "pos": [10.4600950026, 6.1968225398],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.27300475013 * cos(AF_tilt) + (0.05984112699) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.27300475013) * sin(AF_tilt) + (0.05984112699) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p15",
+            "pos": [9.122147477079999, 6.15423712968],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.206107373854 * cos(AF_tilt) + (0.057711856484) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.206107373854) * sin(AF_tilt) + (0.057711856484) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p16",
+            "pos": [7.92893218814, 6.06165300246],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.146446609407 * cos(AF_tilt) + (0.053082650123) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.146446609407) * sin(AF_tilt) + (0.053082650123) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p17",
+            "pos": [6.909830056260001, 5.92097656802],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.095491502813 * cos(AF_tilt) + (0.046048828401) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.095491502813) * sin(AF_tilt) + (0.046048828401) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p18",
+            "pos": [6.08993475812, 5.7373306966],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.054496737906 * cos(AF_tilt) + (0.03686653483) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.054496737906) * sin(AF_tilt) + (0.03686653483) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p19",
+            "pos": [5.48943483704, 5.51786625446],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.024471741852 * cos(AF_tilt) + (0.025893312723) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.024471741852) * sin(AF_tilt) + (0.025893312723) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p20",
+            "pos": [5.12311659404, 5.27006736242],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.006155829702 * cos(AF_tilt) + (0.013503368121) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.006155829702) * sin(AF_tilt) + (0.013503368121) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p21",
+            "pos": [5.0, 5.0],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0 * cos(AF_tilt) + (0) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0) * sin(AF_tilt) + (0) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p22",
+            "pos": [5.12311659404, 4.72993263758],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.006155829702 * cos(AF_tilt) + (-0.013503368121) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.006155829702) * sin(AF_tilt) + (-0.013503368121) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p23",
+            "pos": [5.48943483704, 4.48213374554],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.024471741852 * cos(AF_tilt) + (-0.025893312723) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.024471741852) * sin(AF_tilt) + (-0.025893312723) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p24",
+            "pos": [6.08993475812, 4.2626693034],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.054496737906 * cos(AF_tilt) + (-0.03686653483) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.054496737906) * sin(AF_tilt) + (-0.03686653483) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p25",
+            "pos": [6.909830056260001, 4.07902343198],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.095491502813 * cos(AF_tilt) + (-0.046048828401) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.095491502813) * sin(AF_tilt) + (-0.046048828401) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p26",
+            "pos": [7.92893218814, 3.93834699754],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.146446609407 * cos(AF_tilt) + (-0.053082650123) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.146446609407) * sin(AF_tilt) + (-0.053082650123) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p27",
+            "pos": [9.122147477079999, 3.8457628703199997],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.206107373854 * cos(AF_tilt) + (-0.057711856484) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.206107373854) * sin(AF_tilt) + (-0.057711856484) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p28",
+            "pos": [10.4600950026, 3.8031774601999997],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.27300475013 * cos(AF_tilt) + (-0.05984112699) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.27300475013) * sin(AF_tilt) + (-0.05984112699) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p29",
+            "pos": [11.90983005626, 3.80886471064],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.345491502813 * cos(AF_tilt) + (-0.059556764468) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.345491502813) * sin(AF_tilt) + (-0.059556764468) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p30",
+            "pos": [13.4356553496, 3.85783535392],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.42178276748 * cos(AF_tilt) + (-0.057108232304) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.42178276748) * sin(AF_tilt) + (-0.057108232304) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p31",
+            "pos": [15.0, 3.9427699599799997],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.5 * cos(AF_tilt) + (-0.052861502001) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.5) * sin(AF_tilt) + (-0.052861502001) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p32",
+            "pos": [16.564344650400002, 4.0551570218999995],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.57821723252 * cos(AF_tilt) + (-0.047242148905) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.57821723252) * sin(AF_tilt) + (-0.047242148905) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p33",
+            "pos": [18.09016994374, 4.1862763228999995],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.654508497187 * cos(AF_tilt) + (-0.040686183855) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.654508497187) * sin(AF_tilt) + (-0.040686183855) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p34",
+            "pos": [19.5399049974, 4.32779140042],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.72699524987 * cos(AF_tilt) + (-0.033610429979) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.72699524987) * sin(AF_tilt) + (-0.033610429979) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p35",
+            "pos": [20.87785252292, 4.47190700056],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.793892626146 * cos(AF_tilt) + (-0.026404649972) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.793892626146) * sin(AF_tilt) + (-0.026404649972) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p36",
+            "pos": [22.071067811859997, 4.6112304712],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.853553390593 * cos(AF_tilt) + (-0.01943847644) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.853553390593) * sin(AF_tilt) + (-0.01943847644) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p37",
+            "pos": [23.09016994374, 4.73858108624],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.904508497187 * cos(AF_tilt) + (-0.013070945688) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.904508497187) * sin(AF_tilt) + (-0.013070945688) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p38",
+            "pos": [23.91006524188, 4.84698356706],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.945503262094 * cos(AF_tilt) + (-0.007650821647) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.945503262094) * sin(AF_tilt) + (-0.007650821647) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p39",
+            "pos": [24.51056516296, 4.92997275482],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.975528258148 * cos(AF_tilt) + (-0.003501362259) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.975528258148) * sin(AF_tilt) + (-0.003501362259) * cos(AF_tilt))"
+            }
+          },
+          {
+            "id": "p40",
+            "pos": [24.87688340596, 4.98217627312],
+            "fixed": true,
+            "exprs": {
+              "x": "AF_origin_x + AF_chord * (0.993844170298 * cos(AF_tilt) + (-0.000891186344) * sin(AF_tilt))",
+              "y": "AF_origin_y + AF_chord * (-(0.993844170298) * sin(AF_tilt) + (-0.000891186344) * cos(AF_tilt))"
+            }
+          }
+        ],
+        "curves": [
+          {
+            "id": "s1",
+            "type": "spline",
+            "pts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21
+            ],
+            "degree": 3,
+            "construction": false
+          },
+          {
+            "id": "s2",
+            "type": "spline",
+            "pts": [
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39,
+              40,
+              1
+            ],
+            "degree": 3,
+            "construction": false
+          }
+        ],
+        "constraints": [],
+        "counters": {
+          "p": 40,
+          "s": 2
+        }
+      }
+    }
+  ],
+  "next_id": 3,
+  "reserved_body_names": [
+    "Body1"
+  ],
+  "next_component_color_index": 0
+}

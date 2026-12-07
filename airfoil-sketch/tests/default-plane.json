@@ -1,0 +1,21 @@
+{
+  "entry": "create",
+  "params": {
+    "name": "DefaultPlane",
+    "airfoil": "NACA 0012",
+    "chord": 100,
+    "points": 40
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "sketch": "DefaultPlane",
+        "airfoil": "NACA 0012",
+        "plane": "XZ",
+        "flip": true,
+        "points": 40,
+        "trailing_edge": "closed"
+      }
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "format": "solidcraft/81",
+  "format_pending": [
+    "obj-fan-diagonals"
+  ],
+  "name": "rebuild-design",
+  "units": "mm",
+  "params": [
+    {
+      "name": "AF_chord",
+      "expr": "100",
+      "unit": "mm",
+      "comment": "Chord",
+      "model": false
+    },
+    {
+      "name": "AF_tilt",
+      "expr": "0",
+      "unit": "deg",
+      "comment": "Tilt",
+      "model": false
+    },
+    {
+      "name": "AF_origin_x",
+      "expr": "0",
+      "unit": "mm",
+      "comment": "Origin X",
+      "model": false
+    },
+    {
+      "name": "AF_origin_y",
+      "expr": "0",
+      "unit": "mm",
+      "comment": "Origin Y",
+      "model": false
+    },
+    {
+      "name": "AF_points",
+      "expr": "80",
+      "unit": "",
+      "comment": "Points",
+      "model": false
+    }
+  ],
+  "text_params": [
+    {
+      "name": "AF_airfoil",
+      "text": "NACA 2412",
+      "comment": "Profile"
+    }
+  ],
+  "features": [
+    {
+      "id": 1,
+      "name": "AF",
+      "suppressed": false,
+      "type": "sketch",
+      "plane": {
+        "type": "origin",
+        "name": "XY"
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "p1",
+            "pos": [0.0, 0.0],
+            "fixed": false
+          },
+          {
+            "id": "p2",
+            "pos": [50.0, 10.0],
+            "fixed": false
+          },
+          {
+            "id": "p3",
+            "pos": [100.0, 0.0],
+            "fixed": false
+          }
+        ],
+        "curves": [
+          {
+            "id": "s1",
+            "type": "spline",
+            "pts": [1, 2, 3],
+            "degree": 3,
+            "construction": false
+          }
+        ],
+        "constraints": [],
+        "counters": {
+          "p": 3,
+          "s": 1
+        }
+      }
+    }
+  ],
+  "next_id": 2,
+  "next_component_color_index": 0
+}

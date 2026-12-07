@@ -1,0 +1,24 @@
+{
+  "entry": "rebuild",
+  "design": "rebuild-design.json",
+  "params": {
+    "sketch": [
+      {"kind": "sketch_curve", "type": "sketch_curve", "sketch": 1, "sketch_name": "AF"}
+    ],
+    "chord": 100,
+    "tilt": 0,
+    "origin_x": 0,
+    "origin_y": 0,
+    "points": 80,
+    "flip": true
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "sketch": "AF",
+        "flip": true,
+        "redrawn": true
+      }
+    }
+  }
+}
