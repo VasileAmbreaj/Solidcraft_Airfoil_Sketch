@@ -17,7 +17,18 @@ references user parameters, so changing the chord, tilt or origin moves the
 profile live. The profile name and point count are stored as parameters too and
 are applied by the **Update Airfoil** tool.
 
-Version **0.3.0**, for SolidCraft **0.57.0** or newer.
+Version **0.4.0**, for SolidCraft **0.57.0** or newer.
+
+## What’s new in 0.4.0
+
+- A docked **Airfoil Sketches** panel lists every managed sketch with its
+  profile and point count. Open it from its ribbon tool; **Refresh** rereads the
+  design.
+- Each panel row has a **✎** edit cell: click the row to open **Update Airfoil**
+  for that sketch. The toolbar **+ Airfoil** button opens **Airfoil Sketch**
+  (Create).
+- The Create, Update and panel tools now have distinct icons.
+- 28 plugin test cases and 12 unit tests.
 
 ## What’s new in 0.3.0
 
@@ -35,9 +46,11 @@ Version **0.3.0**, for SolidCraft **0.57.0** or newer.
    `airfoil-sketch.zip`.
 2. In SolidCraft open **Preferences › Plugins**, choose **Install plugin…** and
    pick `airfoil-sketch.zip`.
-3. The two tools appear in **Model › Plugins**:
+3. The tools appear in **Model › Plugins**:
    - **Airfoil Sketch** — create a new sketch.
    - **Update Airfoil** — redraw an existing managed sketch.
+   - **Airfoil Sketches** — open the panel that lists the managed sketches and
+     their profiles.
 
 The plugin requests no folder, network or command-group permissions: it only
 runs design commands on the open design.
@@ -99,8 +112,35 @@ finishes the sketch. Other geometry in the same sketch is left alone. If you
 chose a new **Plane**, it moves the sketch there first with **Redefine Sketch
 Plane**; downstream features rebuild from the same sketch feature.
 
+## List the managed sketches
+
+Run **Airfoil Sketches** to open the docked panel. It lists one row per
+`{prefix}_airfoil` parameter:
+
+| Column | Meaning |
+| --- | --- |
+| **Sketch** | The parameter prefix, which is the sketch name for identifier names. |
+| **Profile** | The stored `{prefix}_airfoil` value (a NACA code, named profile or `custom`). |
+| **Points** | The stored `{prefix}_points` value. |
+| **Edit** | A pen: click the row to open **Update Airfoil** for that sketch. |
+
+The toolbar **+ Airfoil** button opens the **Airfoil Sketch** (Create) dialog;
+**Refresh** rereads the design. The host's panel table has no separate per-row
+button widget, so the pen is an edit cell and the whole row is its button.
+
+The panel is a snapshot: press **Refresh** in its toolbar after creating,
+updating or deleting sketches. A sketch deleted without removing its parameters
+is still listed until the `{prefix}_*` parameters are removed.
+
 ## Notes and limitations
 
+- The **Airfoil Sketches** panel is a snapshot: press **Refresh** after a change.
+  It lists `{prefix}_airfoil` parameters, so a deleted sketch whose parameters
+  remain is still shown, under its parameter prefix.
+- A panel row’s **✎** opens **Update Airfoil** for that row’s prefix. A sketch whose
+  name needed sanitizing (`Panel Wing` → `Panel_Wing`) does not resolve by the
+  prefix, so the form opens without a sketch pick; select the sketch in the
+  viewport instead.
 - The tool treats only the airfoil’s own curves as managed: **Update Airfoil**
   deletes those and leaves any other geometry in the same sketch.
 - Adding to an existing sketch (**Add to existing sketch**) inserts the airfoil
@@ -188,8 +228,9 @@ XZ/XY/YZ planes, a construction plane, a picked planar face, adding to an
 existing sketch (including a name with a space), custom Selig coordinates, custom
 Lednicer coordinates with an open trailing edge, updating every parameter,
 changing the plane, flipping, the 200-point cap, prefilling from the dialog hook,
-and invalid input (25 cases). The Rust crate also has 10 unit tests for the
-dialog-hook patch output:
+the Airfoil Sketches panel and its create/edit actions, and invalid input (28
+cases). The Rust crate also has 12 unit tests for the dialog-hook patches and
+panel rows:
 
 ```sh
 cd airfoil-sketch-src && cargo test --release
@@ -220,6 +261,6 @@ This writes `airfoil-sketch.zip` with `plugin.json`, `airfoil-sketch.wasm` and
 `airfoil-sketch.zip` as the package and `docs/cover.png` as the cover. To publish
 a version, rebuild the zip from the same `plugin.json`, commit it with this file
 and the cover on the default branch, make `solidcraft-workshop.json`'s `version`
-match, then push a tag named `v0.3.0` (or `0.3.0`). The Workshop reads the files
+match, then push a tag named `v0.4.0` (or `0.4.0`). The Workshop reads the files
 at that tag. See
 [Publishing on the SolidCraft Workshop](https://workshop.solidcraft.io/docs/publishing).

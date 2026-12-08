@@ -1,12 +1,14 @@
 {
   "id": "airfoil-sketch",
   "name": "Airfoil Sketch",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Draw parametric airfoil sketches: NACA 4/5-digit, named profiles (MH 60, RG 15, ...), or pasted coordinates, with live chord, tilt and origin parameters.",
   "min_host_version": "0.57.0",
   "capabilities": [
     "commands@0.2",
-    "dialog@0.1"
+    "dialog@0.1",
+    "ui@0.1",
+    "forms@0.1"
   ],
   "runtime": {
     "module": "airfoil-sketch.wasm",
@@ -304,7 +306,7 @@
           },
           "x-solidcraft-field-order": "declared",
           "x-solidcraft-sections": "collapsible",
-          "x-solidcraft-icon": "icons/airfoil.svg"
+          "x-solidcraft-icon": "icons/airfoil-create.svg"
         },
         "slots": [
           {
@@ -552,7 +554,7 @@
           },
           "x-solidcraft-field-order": "declared",
           "x-solidcraft-sections": "collapsible",
-          "x-solidcraft-icon": "icons/airfoil.svg"
+          "x-solidcraft-icon": "icons/airfoil-update.svg"
         },
         "slots": [
           {
@@ -561,8 +563,118 @@
             "name": "Model"
           }
         ]
+      },
+      {
+        "name": "panel",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "properties": {},
+          "x-solidcraft-icon": "icons/airfoil-list.svg"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "label": "Airfoil Sketches",
+            "name": "Model"
+          }
+        ]
+      },
+      {
+        "name": "new",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "properties": {},
+          "x-solidcraft-icon": "icons/airfoil-create.svg"
+        }
+      },
+      {
+        "name": "edit",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "properties": {},
+          "x-solidcraft-icon": "icons/airfoil-update.svg"
+        }
       }
     ],
+    "ui": {
+      "ui_version": 1,
+      "panels": [
+        {
+          "id": "airfoils",
+          "title": "Airfoil Sketches",
+          "zones": [
+            "right",
+            "bottom"
+          ],
+          "layout": {
+            "root": 0,
+            "nodes": [
+              {
+                "widget": {
+                  "group": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "toolbar": [
+                    {
+                      "label": "Airfoil",
+                      "icon": "plus",
+                      "entry": "new"
+                    },
+                    {
+                      "label": "Refresh",
+                      "icon": null,
+                      "entry": "panel"
+                    }
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "table": {
+                    "bind": "/airfoils",
+                    "row_id": "name",
+                    "columns": [
+                      {
+                        "key": "name",
+                        "label": "Sketch",
+                        "unit": null
+                      },
+                      {
+                        "key": "profile",
+                        "label": "Profile",
+                        "unit": null
+                      },
+                      {
+                        "key": "points",
+                        "label": "Points",
+                        "unit": null
+                      },
+                      {
+                        "key": "edit",
+                        "label": "Edit",
+                        "unit": null
+                      }
+                    ],
+                    "select": "single",
+                    "on_select": "edit",
+                    "on_edit": null
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "workspaces": []
+    },
     "limits": {
       "fuel": 2000000000,
       "memory_mib": 32,

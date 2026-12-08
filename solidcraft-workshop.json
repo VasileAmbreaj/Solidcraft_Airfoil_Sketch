@@ -3,7 +3,7 @@
   "id": "airfoil-sketch",
   "name": "Airfoil Sketch",
   "kind": "plugin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "licence": "MIT",
   "min_app_version": "0.57.0",
   "summary": "Draw parametric NACA, named or custom airfoil sketches with live chord, tilt and origin.",

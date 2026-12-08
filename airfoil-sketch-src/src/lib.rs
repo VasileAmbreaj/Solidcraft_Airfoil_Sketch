@@ -3,7 +3,7 @@
 
 wit_bindgen::generate!({
     path: "wit",
-    world: "command-dialog-plugin",
+    world: "panel-dialog-plugin",
 });
 
 mod airfoil;
@@ -12,7 +12,12 @@ mod catalog;
 use std::collections::HashMap;
 
 use craft::plugin::commands;
-use craft::plugin::types::{FieldFailure, PluginError};
+use craft::plugin::forms;
+use craft::plugin::types::{Datum, FieldFailure, PluginError, Value as Cell};
+use craft::plugin::ui::{
+    self, ButtonSpec, Column, Declarations, DockZone, Layout, Node, PanelSpec, SelectionMode,
+    TableSpec, UiEvent, Widget,
+};
 use exports::craft::plugin::entry::Guest;
 use serde_json::{json, Map, Value};
 
@@ -28,6 +33,9 @@ impl Guest for Plugin {
         let reply = match entry.as_str() {
             "create" => create(&params)?,
             "rebuild" => rebuild(&params)?,
+            "panel" => airfoil_panel()?,
+            "new" => open_create()?,
+            "edit" => open_update(&params)?,
             other => return Err(invalid("entry", format!("no entry named `{other}`"))),
         };
         Ok(reply.to_string())
@@ -43,6 +51,74 @@ impl exports::craft::plugin::dialog_provider::Guest for Plugin {
             _ => json!({}),
         };
         Ok(reply.to_string())
+    }
+}
+
+impl exports::craft::plugin::ui_provider::Guest for Plugin {
+    fn describe() -> Declarations {
+        let column = |key: &str, label: &str| Column {
+            key: key.into(),
+            label: label.into(),
+            unit: None,
+        };
+        let table = TableSpec {
+            bind: "/airfoils".into(),
+            row_id: "name".into(),
+            columns: vec![
+                column("name", "Sketch"),
+                column("profile", "Profile"),
+                column("points", "Points"),
+                column("edit", "Edit"),
+            ],
+            select: SelectionMode::Single,
+            on_select: Some("edit".into()),
+            on_edit: None,
+        };
+        let nodes = vec![
+            Node {
+                widget: Widget::Group(vec![1, 2]),
+            },
+            Node {
+                widget: Widget::Toolbar(vec![
+                    ButtonSpec {
+                        label: "Airfoil".into(),
+                        icon: Some("plus".into()),
+                        entry: "new".into(),
+                    },
+                    ButtonSpec {
+                        label: "Refresh".into(),
+                        icon: None,
+                        entry: "panel".into(),
+                    },
+                ]),
+            },
+            Node {
+                widget: Widget::Table(table),
+            },
+        ];
+        let panel = PanelSpec {
+            id: "airfoils".into(),
+            title: "Airfoil Sketches".into(),
+            zones: vec![DockZone::Right, DockZone::Bottom],
+            layout: Layout { root: 0, nodes },
+        };
+        Declarations {
+            ui_version: 1,
+            panels: vec![panel],
+            workspaces: vec![],
+        }
+    }
+
+    fn on_event(_event: UiEvent) -> Result<(), PluginError> {
+        Ok(())
+    }
+
+    fn on_enter(_workspace: String) -> Result<(), PluginError> {
+        Ok(())
+    }
+
+    fn on_exit(_workspace: String) -> Result<(), PluginError> {
+        Ok(())
     }
 }
 
@@ -673,6 +749,119 @@ fn managed_curves(inspection: &Value, prefix: &str) -> Vec<String> {
     out
 }
 
+/// The `panel` entry: fill the Airfoil Sketches panel from the managed
+/// `{prefix}_airfoil` parameters and open it. The prefix is the sketch's name
+/// when that name is an identifier; existing sketches with spaces show their
+/// sanitized prefix.
+fn airfoil_panel() -> Result<Value, PluginError> {
+    let parameters = list_parameters()?;
+    let rows = panel_rows(&parameters);
+
+    let mut updates = Vec::new();
+    for (row, (prefix, profile, points)) in rows.iter().enumerate() {
+        updates.push(Datum {
+            path: format!("/airfoils/{row}/name"),
+            value: Cell::Text(prefix.clone()),
+        });
+        updates.push(Datum {
+            path: format!("/airfoils/{row}/profile"),
+            value: Cell::Text(profile.clone()),
+        });
+        updates.push(Datum {
+            path: format!("/airfoils/{row}/edit"),
+            value: Cell::Text("✎".into()),
+        });
+        if let Some(points) = points {
+            updates.push(Datum {
+                path: format!("/airfoils/{row}/points"),
+                value: Cell::Integer(*points),
+            });
+        }
+    }
+
+    ui::clear_data("airfoils")?;
+    if !updates.is_empty() {
+        ui::set_data("airfoils", &updates)?;
+    }
+    ui::show_panel("airfoils", true)?;
+    Ok(json!({ "sketches": rows.len() }))
+}
+
+/// The managed sketches the panel lists: parameter prefix, profile and point
+/// count, sorted by prefix. A stale `{prefix}_airfoil` parameter still appears;
+/// removing the sketch does not remove its parameters.
+fn panel_rows(parameters: &HashMap<String, Value>) -> Vec<(String, String, Option<i64>)> {
+    let mut names: Vec<&String> = parameters
+        .keys()
+        .filter(|name| name.ends_with("_airfoil"))
+        .collect();
+    names.sort();
+    names
+        .into_iter()
+        .filter_map(|name| {
+            let prefix = name.strip_suffix("_airfoil")?;
+            if prefix.is_empty() {
+                return None;
+            }
+            let profile = parameter_text(parameters.get(name)?);
+            let points = param_number(parameters, &format!("{prefix}_points"))
+                .map(|value| value.round() as i64);
+            Some((prefix.to_string(), profile, points))
+        })
+        .collect()
+}
+
+/// The panel's `new` entry: open the Create dialog with its defaults.
+fn open_create() -> Result<Value, PluginError> {
+    forms::open("create", "{}")?;
+    Ok(json!({ "create": true }))
+}
+
+/// The panel's per-row `edit` entry: open the Update dialog for the row's
+/// sketch. A row is a parameter prefix; the sketch is inspected by that name
+/// so the form receives a real sketch-curve pick. A sanitized prefix (a sketch
+/// saved with spaces) does not resolve; the form then opens without a pick.
+fn open_update(params: &Value) -> Result<Value, PluginError> {
+    let row = params
+        .get("row")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|row| !row.is_empty());
+    let selection = row
+        .and_then(|row| {
+            let inspection = inspect_sketch(&SketchRef::Name(row.to_string())).ok()?;
+            Some(update_selection(row, &inspection))
+        })
+        .unwrap_or_else(|| json!({}));
+    forms::open("rebuild", &selection.to_string())?;
+    Ok(json!({ "edit": row }))
+}
+
+/// The Update form's initial `sketch` pick: one curve of the inspected sketch,
+/// preferring a curve managed by the airfoil. Empty when it has no curves.
+fn update_selection(prefix: &str, inspection: &Value) -> Value {
+    let managed = managed_curves(inspection, prefix);
+    let curve = managed.first().cloned().or_else(|| {
+        inspection
+            .get("curves")
+            .and_then(Value::as_array)
+            .and_then(|curves| curves.first())
+            .and_then(|curve| curve.get("id"))
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    });
+    let Some(curve) = curve else {
+        return json!({});
+    };
+    let mut pick = Map::new();
+    pick.insert("type".into(), json!("sketch_curve"));
+    pick.insert("id".into(), json!(curve));
+    if let Some(id) = inspection.get("id").and_then(Value::as_u64) {
+        pick.insert("sketch".into(), json!(id));
+    }
+    json!({ "sketch": [Value::Object(pick)] })
+}
+
 /// Whether this run is a dialog's live preview (`plugin.preview` answers true there).
 fn is_preview() -> Result<bool, PluginError> {
     let reply = run("plugin.preview", json!({}))?;
@@ -1254,6 +1443,36 @@ mod tests {
     fn unmanaged_sketch_gets_a_hint() {
         let patch = prefill_from("AF", &HashMap::new());
         assert!(patch["sketch"]["hint"].as_str().is_some());
+    }
+
+    #[test]
+    fn panel_lists_managed_sketches_in_order() {
+        let mut parameters = params("NACA 2412");
+        parameters.insert("Wing_airfoil".into(), json!({ "text": "RG 15" }));
+        parameters.insert("Wing_points".into(), json!({ "value": 60.0 }));
+        parameters.insert("Tail_airfoil".into(), json!({ "text": "custom" }));
+        parameters.insert("notes".into(), json!({ "text": "not an airfoil" }));
+        assert_eq!(
+            panel_rows(&parameters),
+            vec![
+                ("AF".to_string(), "NACA 2412".to_string(), Some(80)),
+                ("Tail".to_string(), "custom".to_string(), None),
+                ("Wing".to_string(), "RG 15".to_string(), Some(60)),
+            ]
+        );
+    }
+
+    #[test]
+    fn update_selection_picks_a_sketch_curve() {
+        let inspection = json!({
+            "id": 7,
+            "curves": [{ "id": "s1", "points": [] }]
+        });
+        assert_eq!(
+            update_selection("AF", &inspection),
+            json!({ "sketch": [{ "type": "sketch_curve", "id": "s1", "sketch": 7 }] })
+        );
+        assert_eq!(update_selection("AF", &json!({})), json!({}));
     }
 
     #[test]

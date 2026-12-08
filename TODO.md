@@ -1,5 +1,25 @@
 # Airfoil Sketch Plugin — TODO
 
+## Requested changes (0.4.0)
+- [x] Add a pen/Edit action to each **Airfoil Sketches** panel row that opens the
+      **Update Airfoil** dialog for that managed sketch. The host table has no
+      per-row button widget, so the pen is a column and a single click on the row
+      runs the edit entry.
+- [x] Add a general **+ Airfoil** button to the panel toolbar that opens the
+      **Airfoil Sketch** (Create) dialog.
+- [x] Add the `forms@0.1` capability and `new`/`edit` panel entries; keep
+      `runtime.ui` and `describe()` in sync; add tests, rebuild and repack.
+- [x] Add a docked **Airfoil Sketches** panel listing every managed sketch and
+      its profile (Sketch, Profile, Points), with a **Refresh** button, opened
+      from its own ribbon tool.
+- [x] Give the ribbon tools distinguishable icons: an airfoil with a **+** for
+      Create, an airfoil with a **pencil** for Update, and a list badge for the
+      panel tool.
+- [x] Rebuild `airfoil-sketch.wasm` and `airfoil-sketch.zip`; the 12 unit tests
+      pass. `plugin check` / `plugin test` could not run here (the installed CLI
+      wrapper points at a missing app), so the new `panel`, `new` and `edit` cases
+      still need a CLI run.
+
 ## Requested changes (0.2.0 → 0.3.0)
 - [x] Default plane is always **XZ** (dialog default and plugin fallback)
 - [x] Fix XZ orientation: the airfoil is upside down. XZ sketches are created
@@ -104,7 +124,7 @@
 - [x] Package the `.zip` and write a README (`airfoil-sketch.zip`, `README.md`)
 - [x] Add the Workshop listing manifest (`solidcraft-workshop.json`) with the
       `airfoil-sketch.zip` package and `docs/cover.png`; publishing still needs a
-      `v0.3.0` tag on the default branch.
+      `v0.4.0` tag on the default branch.
 - [x] `cargo clippy` clean
 - [x] Install the plugin in the SolidCraft UI and try both ribbon tools
       (0.3.0: Create preview and Update on 0.57.0).
@@ -112,7 +132,7 @@
 ## Possible follow-ups
 - [ ] Optional tilt pivot parameter (currently the leading edge)
 - [ ] More named profiles, or loading a user `.dat` file through a folder grant
-- [ ] A panel listing the managed sketches and their profiles
+- [x] A panel listing the managed sketches and their profiles (0.4.0)
 - [ ] Host-side: let `preview::paint_sketches` paint the sketches of the plugin
       dialog being previewed (`app.plugin_menu.previewed`), so plugin previews
       show real sketch curves instead of the zero-thickness surface stand-in.
