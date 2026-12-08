@@ -87,8 +87,9 @@
 - [x] NACA 4-digit formulas (camber + thickness, closed trailing edge)
 - [x] NACA 5-digit formulas (simple and reflexed camber lines)
 - [x] Validate NACA 4/5-digit output against UIUC reference coordinates
-- [x] Bundle a small catalog of named profiles (MH 60, MH 32, MH 45, RG 15,
-      RG 14, RG 12, SD7037, S1223, E387, FX 63-137, Clark Y)
+- [x] Bundle a small catalog of named profiles (MH 30, MH 32, MH 33, MH 43,
+      MH 45, MH 60, RG 15, RG 14, RG 12, SD7037, S1223, E387, FX 63-137,
+      Clark Y)
 - [x] Add a `named_airfoil` dropdown in the dialog for the bundled special
       profiles (they have no closed-form equation, unlike NACA)
 - [x] Parse custom Selig and Lednicer `.dat` coordinate text

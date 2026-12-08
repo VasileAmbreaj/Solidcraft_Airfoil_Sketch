@@ -8,8 +8,8 @@ A SolidCraft command plugin that draws a **parametric airfoil sketch** from:
   the standard equations;
 - a **NACA 5-digit** code (NACA 23012, NACA 23112, …), including simple and
   reflexed camber lines;
-- one of the **bundled named profiles** — MH 60, MH 32, MH 45, RG 15, RG 14,
-  RG 12, SD7037, S1223, E387, FX 63-137, Clark Y;
+- one of the **bundled named profiles** — MH 30, MH 32, MH 33, MH 43, MH 45,
+  MH 60, RG 15, RG 14, RG 12, SD7037, S1223, E387, FX 63-137, Clark Y;
 - or **custom Selig / Lednicer coordinates** pasted from any `.dat` file.
 
 The sketch is not a frozen picture. Every spline point is an expression that
@@ -28,7 +28,8 @@ Version **0.4.0**, for SolidCraft **0.57.0** or newer.
   for that sketch. The toolbar **+ Airfoil** button opens **Airfoil Sketch**
   (Create).
 - The Create, Update and panel tools now have distinct icons.
-- 28 plugin test cases and 12 unit tests.
+- Bundle the **MH 30**, **MH 33** and **MH 43** named profiles.
+- 28 plugin test cases and 13 unit tests.
 
 ## What’s new in 0.3.0
 
@@ -229,7 +230,7 @@ existing sketch (including a name with a space), custom Selig coordinates, custo
 Lednicer coordinates with an open trailing edge, updating every parameter,
 changing the plane, flipping, the 200-point cap, prefilling from the dialog hook,
 the Airfoil Sketches panel and its create/edit actions, and invalid input (28
-cases). The Rust crate also has 12 unit tests for the dialog-hook patches and
+cases). The Rust crate also has 13 unit tests for the dialog-hook patches and
 panel rows:
 
 ```sh

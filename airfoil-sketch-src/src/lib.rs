@@ -1408,6 +1408,17 @@ mod tests {
     }
 
     #[test]
+    fn bundled_mh_profiles_parse() {
+        for name in ["MH 30", "MH 33", "MH 43"] {
+            let profile = airfoil::from_name(name, 80).unwrap();
+            assert_eq!(profile.canonical_name, name);
+            assert_eq!(profile.upper.len(), 41);
+            assert_eq!(profile.lower.len(), 41);
+            assert!(profile.trailing_edge_closed);
+        }
+    }
+
+    #[test]
     fn custom_prefill() {
         let mut params = params("custom");
         let text = "1 0\n0.5 0.1\n0 0\n0.5 -0.1\n1 0";

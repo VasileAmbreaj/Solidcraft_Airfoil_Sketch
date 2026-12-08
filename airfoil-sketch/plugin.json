@@ -183,16 +183,28 @@
                   "title": "NACA / type below"
                 },
                 {
-                  "const": "MH 60",
-                  "title": "MH 60"
+                  "const": "MH 30",
+                  "title": "MH 30"
                 },
                 {
                   "const": "MH 32",
                   "title": "MH 32"
                 },
                 {
+                  "const": "MH 33",
+                  "title": "MH 33"
+                },
+                {
+                  "const": "MH 43",
+                  "title": "MH 43"
+                },
+                {
                   "const": "MH 45",
                   "title": "MH 45"
+                },
+                {
+                  "const": "MH 60",
+                  "title": "MH 60"
                 },
                 {
                   "const": "RG 15",
@@ -436,16 +448,28 @@
                   "title": "NACA / type below"
                 },
                 {
-                  "const": "MH 60",
-                  "title": "MH 60"
+                  "const": "MH 30",
+                  "title": "MH 30"
                 },
                 {
                   "const": "MH 32",
                   "title": "MH 32"
                 },
                 {
+                  "const": "MH 33",
+                  "title": "MH 33"
+                },
+                {
+                  "const": "MH 43",
+                  "title": "MH 43"
+                },
+                {
                   "const": "MH 45",
                   "title": "MH 45"
+                },
+                {
+                  "const": "MH 60",
+                  "title": "MH 60"
                 },
                 {
                   "const": "RG 15",

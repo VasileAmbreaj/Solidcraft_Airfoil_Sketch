@@ -6,9 +6,12 @@
 
 /// (normalized key, display name, coordinate file contents)
 pub const CATALOG: &[(&str, &str, &str)] = &[
-    ("MH60", "MH 60", include_str!("../data/mh60.dat")),
+    ("MH30", "MH 30", include_str!("../data/mh30.dat")),
     ("MH32", "MH 32", include_str!("../data/mh32.dat")),
+    ("MH33", "MH 33", include_str!("../data/mh33.dat")),
+    ("MH43", "MH 43", include_str!("../data/mh43.dat")),
     ("MH45", "MH 45", include_str!("../data/mh45.dat")),
+    ("MH60", "MH 60", include_str!("../data/mh60.dat")),
     ("RG15", "RG 15", include_str!("../data/rg15.dat")),
     ("RG14", "RG 14", include_str!("../data/rg14.dat")),
     ("RG12", "RG 12", include_str!("../data/rg12.dat")),
