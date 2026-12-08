@@ -133,6 +133,12 @@
 ## Possible follow-ups
 - [ ] Optional tilt pivot parameter (currently the leading edge)
 - [ ] More named profiles, or loading a user `.dat` file through a folder grant
+- [ ] Give named profiles their own dialog section: pick the profile family
+      (MH, RG, …) in one dropdown, then a second dropdown listing that family's
+      available profiles.
+- [ ] Query an airfoil online from a search box in the dialog, against an online
+      coordinate database (needs a network permission, which the Workshop does
+      not currently offer).
 - [x] A panel listing the managed sketches and their profiles (0.4.0)
 - [ ] Host-side: let `preview::paint_sketches` paint the sketches of the plugin
       dialog being previewed (`app.plugin_menu.previewed`), so plugin previews
