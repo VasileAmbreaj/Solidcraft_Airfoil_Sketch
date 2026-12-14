@@ -479,17 +479,21 @@ fn parse_pairs(text: &str) -> Vec<Point> {
         if line.is_empty() || line.starts_with("//") || line.starts_with('!') {
             continue;
         }
-        let tokens: Vec<&str> = line
+        // The host draws a string field as a single line, so a pasted `.dat` file
+        // can arrive with its line breaks collapsed into spaces. Pair every run of
+        // numbers on the line, not just the first two, so the same text parses
+        // whether or not it kept its newlines.
+        let numbers: Vec<f64> = line
             .split(|c: char| c.is_whitespace() || c == ',' || c == ';')
-            .filter(|s| !s.is_empty())
+            .filter(|token| !token.is_empty())
+            .filter_map(|token| token.parse::<f64>().ok())
+            .filter(|value| value.is_finite())
             .collect();
-        if tokens.len() < 2 {
-            continue;
-        }
-        if let (Ok(x), Ok(y)) = (tokens[0].parse::<f64>(), tokens[1].parse::<f64>()) {
-            if x.is_finite() && y.is_finite() {
-                pairs.push(Point { x, y });
-            }
+        for pair in numbers.as_chunks::<2>().0 {
+            pairs.push(Point {
+                x: pair[0],
+                y: pair[1],
+            });
         }
     }
     pairs

@@ -1,7 +1,7 @@
 {
   "id": "airfoil-sketch",
   "name": "Airfoil Sketch",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Draw parametric airfoil sketches: NACA 4/5-digit, named profiles (MH 60, RG 15, ...), or pasted coordinates, with live chord, tilt and origin parameters.",
   "min_host_version": "0.57.0",
   "capabilities": [
@@ -174,13 +174,13 @@
             },
             "named_airfoil": {
               "type": "string",
-              "title": "Named airfoil",
-              "description": "Pick one of the bundled profiles. It takes precedence over the Airfoil field.",
+              "title": "Profile",
+              "description": "Pick a NACA family, a bundled profile, or add your own coordinates.",
               "default": "",
               "oneOf": [
                 {
                   "const": "",
-                  "title": "NACA / type below"
+                  "title": "NACA 4/5-digit"
                 },
                 {
                   "const": "MH 30",
@@ -237,14 +237,18 @@
                 {
                   "const": "Clark Y",
                   "title": "Clark Y"
+                },
+                {
+                  "const": "custom",
+                  "title": "Add your own…"
                 }
               ],
               "x-solidcraft-section": "Profile"
             },
             "airfoil": {
               "type": "string",
-              "title": "Airfoil",
-              "description": "A NACA 4/5-digit code (NACA 2412, NACA 23012) or a named profile (MH 60, RG 15). Use custom to paste coordinates below.",
+              "title": "NACA code",
+              "description": "The NACA 4/5-digit code, for example NACA 2412 or NACA 23012.",
               "default": "NACA 2412",
               "maxLength": 40,
               "x-solidcraft-visible-when": {
@@ -255,24 +259,12 @@
             "coordinates": {
               "type": "string",
               "title": "Coordinates",
-              "description": "Selig or Lednicer .dat text, for example from the UIUC airfoil database. Used when Airfoil is custom.",
+              "description": "Selig or Lednicer .dat text, for example from the UIUC airfoil database.",
               "default": "",
               "maxLength": 60000,
               "x-solidcraft-visible-when": {
-                "all": [
-                  {
-                    "eq": "",
-                    "field": "named_airfoil"
-                  },
-                  {
-                    "field": "airfoil",
-                    "in": [
-                      "custom",
-                      "Custom",
-                      "CUSTOM"
-                    ]
-                  }
-                ]
+                "eq": "custom",
+                "field": "named_airfoil"
               }
             },
             "points": {
@@ -439,13 +431,13 @@
             },
             "named_airfoil": {
               "type": "string",
-              "title": "Named airfoil",
-              "description": "Pick a bundled profile, or keep the sketch's current profile.",
+              "title": "Profile",
+              "description": "Pick a NACA family, a bundled profile, add your own coordinates, or keep the current profile.",
               "default": "",
               "oneOf": [
                 {
                   "const": "",
-                  "title": "NACA / type below"
+                  "title": "NACA 4/5-digit"
                 },
                 {
                   "const": "MH 30",
@@ -502,14 +494,18 @@
                 {
                   "const": "Clark Y",
                   "title": "Clark Y"
+                },
+                {
+                  "const": "custom",
+                  "title": "Add your own…"
                 }
               ],
               "x-solidcraft-section": "Profile"
             },
             "airfoil": {
               "type": "string",
-              "title": "Airfoil",
-              "description": "A NACA 4/5-digit code or a named profile. Empty keeps the current profile; type custom to paste coordinates.",
+              "title": "NACA code",
+              "description": "The NACA 4/5-digit code. Empty keeps the current profile.",
               "default": "",
               "maxLength": 40,
               "x-solidcraft-visible-when": {
@@ -524,20 +520,8 @@
               "default": "",
               "maxLength": 60000,
               "x-solidcraft-visible-when": {
-                "all": [
-                  {
-                    "eq": "",
-                    "field": "named_airfoil"
-                  },
-                  {
-                    "field": "airfoil",
-                    "in": [
-                      "custom",
-                      "Custom",
-                      "CUSTOM"
-                    ]
-                  }
-                ]
+                "eq": "custom",
+                "field": "named_airfoil"
               }
             },
             "points": {

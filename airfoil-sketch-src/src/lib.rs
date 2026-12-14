@@ -129,7 +129,7 @@ impl exports::craft::plugin::ui_provider::Guest for Plugin {
 fn create(params: &Value) -> Result<Value, PluginError> {
     let preview = is_preview()?;
     let existing = boolean(params, "existing", false);
-    let named = string(params, "named_airfoil", "");
+    let mut named = string(params, "named_airfoil", "");
     let airfoil = string(params, "airfoil", "NACA 2412");
     let coordinates = string(params, "coordinates", "");
     let chord = number(params, "chord", 100.0);
@@ -144,8 +144,25 @@ fn create(params: &Value) -> Result<Value, PluginError> {
     }
     validate_points(points)?;
 
-    let profile = airfoil::build(&named, &airfoil, &coordinates, points as usize)
-        .map_err(|e| e.into_plugin("airfoil"))?;
+    // "Add your own coordinates" is the `custom` profile choice. Callers that
+    // still pass `airfoil: "custom"` keep the old behaviour through `build`.
+    let adding_custom = named.eq_ignore_ascii_case("custom");
+    if adding_custom {
+        named.clear();
+    }
+    let profile_text = if adding_custom {
+        "custom"
+    } else {
+        airfoil.as_str()
+    };
+    let profile =
+        airfoil::build(&named, profile_text, &coordinates, points as usize).map_err(|e| {
+            e.into_plugin(if adding_custom {
+                "coordinates"
+            } else {
+                "airfoil"
+            })
+        })?;
 
     let mut inspection: Option<Value> = None;
     let (name, prefix, plane, plane_label, flip, picked) = if existing {
@@ -415,18 +432,25 @@ fn rebuild(params: &Value) -> Result<Value, PluginError> {
         .unwrap_or_default();
 
     let named = string(params, "named_airfoil", "");
+    let adding_custom = named.eq_ignore_ascii_case("custom");
     let airfoil_text = string(params, "airfoil", "");
     let coordinates = string(params, "coordinates", "");
     let points_field = optional_integer(params, "points").unwrap_or(0);
     let flip = boolean(params, "flip", false);
 
-    if !named.is_empty() && !coordinates.is_empty() {
+    // `custom` is the "Add your own coordinates" profile choice; a caller that
+    // still passes `airfoil: "custom"` keeps the old behaviour.
+    let custom_requested =
+        adding_custom || (named.is_empty() && airfoil_text.eq_ignore_ascii_case("custom"));
+
+    if !custom_requested && !named.is_empty() && !coordinates.is_empty() {
         return Err(invalid(
             "coordinates",
             "give either a named airfoil or custom coordinates, not both",
         ));
     }
-    if !airfoil_text.is_empty()
+    if !custom_requested
+        && !airfoil_text.is_empty()
         && !airfoil_text.eq_ignore_ascii_case("custom")
         && !coordinates.is_empty()
     {
@@ -440,12 +464,15 @@ fn rebuild(params: &Value) -> Result<Value, PluginError> {
     let coordinates_is_new = !existing.contains_key(&coordinates_key);
     let mut coordinates_to_add: Option<String> = None;
 
-    if !named.is_empty() {
+    if !custom_requested && !named.is_empty() {
         let (display, _) = catalog::lookup(&named)
             .ok_or_else(|| invalid("named_airfoil", format!("unknown named airfoil `{named}`")))?;
         current_airfoil = display.to_string();
         changes.insert(airfoil_key.clone(), json!(display));
-    } else if !airfoil_text.is_empty() && !airfoil_text.eq_ignore_ascii_case("custom") {
+    } else if !custom_requested
+        && !airfoil_text.is_empty()
+        && !airfoil_text.eq_ignore_ascii_case("custom")
+    {
         let canonical =
             airfoil::canonical_name(&airfoil_text).map_err(|e| e.into_plugin("airfoil"))?;
         current_airfoil = canonical.clone();
@@ -463,7 +490,7 @@ fn rebuild(params: &Value) -> Result<Value, PluginError> {
         }
     }
 
-    if airfoil_text.eq_ignore_ascii_case("custom") {
+    if custom_requested && coordinates.is_empty() {
         if current_coordinates.trim().is_empty() {
             return Err(invalid(
                 "coordinates",
@@ -473,6 +500,7 @@ fn rebuild(params: &Value) -> Result<Value, PluginError> {
             ));
         }
         current_airfoil = "custom".to_string();
+        changes.insert(airfoil_key.clone(), json!("custom"));
     }
 
     let points = if points_field > 0 {
@@ -1228,8 +1256,8 @@ fn prefill_from(name: &str, params: &HashMap<String, Value>) -> Value {
         .map(parameter_text)
         .unwrap_or_default();
     if current.eq_ignore_ascii_case("custom") {
-        patches.insert("named_airfoil".into(), json!({ "value": "" }));
-        patches.insert("airfoil".into(), json!({ "value": "custom" }));
+        patches.insert("named_airfoil".into(), json!({ "value": "custom" }));
+        patches.insert("airfoil".into(), json!({ "value": "" }));
         let coordinates = params
             .get(&format!("{prefix}_coordinates"))
             .map(parameter_text)
@@ -1427,9 +1455,25 @@ mod tests {
             json!({ "text": text, "expression": text }),
         );
         let patch = prefill_from("AF", &params);
-        assert_eq!(patch["named_airfoil"]["value"], json!(""));
-        assert_eq!(patch["airfoil"]["value"], json!("custom"));
+        assert_eq!(patch["named_airfoil"]["value"], json!("custom"));
+        assert_eq!(patch["airfoil"]["value"], json!(""));
         assert_eq!(patch["coordinates"]["value"], json!(text));
+    }
+
+    #[test]
+    fn custom_coordinates_parse_after_newlines_collapse() {
+        // SolidCraft 0.57 draws a string field as one line, so a pasted .dat file
+        // can reach the parser with its line breaks replaced by spaces.
+        let multiline = "FAD24\n1.0 0.001\n0.5 0.1\n0.0 0.0\n0.5 -0.05\n1.0 -0.001";
+        let collapsed = "FAD24 1.0 0.001 0.5 0.1 0.0 0.0 0.5 -0.05 1.0 -0.001";
+        let a = airfoil::from_custom(multiline, 80).unwrap();
+        let b = airfoil::from_custom(collapsed, 80).unwrap();
+        assert_eq!(a.canonical_name, "custom");
+        assert_eq!(b.canonical_name, "custom");
+        assert_eq!(a.upper.len(), 41);
+        assert_eq!(b.upper.len(), 41);
+        assert_eq!(a.lower.len(), 41);
+        assert_eq!(b.lower.len(), 41);
     }
 
     #[test]

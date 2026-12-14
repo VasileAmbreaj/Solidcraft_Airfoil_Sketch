@@ -17,7 +17,17 @@ references user parameters, so changing the chord, tilt or origin moves the
 profile live. The profile name and point count are stored as parameters too and
 are applied by the **Update Airfoil** tool.
 
-Version **0.4.0**, for SolidCraft **0.57.0** or newer.
+Version **0.4.1**, for SolidCraft **0.57.0** or newer.
+
+## What’s new in 0.4.1
+
+- The **Profile** picker now has **NACA 4/5-digit** and **Add your own…** as
+  explicit options. The **NACA code** box appears only for NACA, and the
+  **Coordinates** box only for **Add your own…** — no more typing `custom`.
+- Pasted `.dat` coordinates now parse when the host's single-line **Coordinates**
+  box collapses the file's newlines into spaces, so profiles such as `FAD24.dat`
+  no longer fail with "fewer than four pairs of numbers".
+- 14 unit tests.
 
 ## What’s new in 0.4.0
 
@@ -31,15 +41,6 @@ Version **0.4.0**, for SolidCraft **0.57.0** or newer.
 - Bundle the **MH 30**, **MH 33** and **MH 43** named profiles.
 - 28 plugin test cases and 13 unit tests.
 
-## What’s new in 0.3.0
-
-- The dialog **Preview** now draws the airfoil profile (as a virtual
-  zero-thickness surface) instead of only changing the camera.
-- **Plane › Pick a face…** uses a planar face clicked in the viewport or the
-  browser, in both Create and Update.
-- Create offers a free name (`Airfoil_2`, …) when `Airfoil` is taken, and hints
-  when a typed name’s parameters already exist.
-- 25 plugin test cases and 10 unit tests.
 
 ## Install
 
@@ -67,9 +68,9 @@ runs design commands on the open design.
 | **Picked plane** | Shown when Plane is **Pick a face…**: click a planar face in the viewport or the browser. A face has its own upward direction, so **Flip profile** is hidden for it. |
 | **Construction plane** | Name or feature id of the construction plane, shown when Plane is `Construction plane…`. |
 | **Flip profile** | Turns the airfoil over about the sketch X axis when it appears upside down. On XZ the default is already flipped upright, so this inverts it; on an existing sketch it flips the sketch in place. |
-| **Named airfoil** | Pick one of the bundled profiles. Takes precedence over the Airfoil field. |
-| **Airfoil** | A NACA code or a named profile. Use `custom` to paste coordinates. |
-| **Coordinates** | Selig or Lednicer `.dat` text (normalized x from 0 to 1), shown when Airfoil is `custom`. |
+| **Profile** | Pick **NACA 4/5-digit**, one of the bundled profiles, or **Add your own…** to paste coordinates. |
+| **NACA code** | The NACA 4/5-digit code, shown when Profile is **NACA 4/5-digit**. |
+| **Coordinates** | Selig or Lednicer `.dat` text (normalized x from 0 to 1), shown when Profile is **Add your own…**. |
 | **Points** | Number of points around the closed profile, upper and lower together. Must be even, 16–200. The leading and trailing edges are shared. |
 | **Chord** | Chord length in mm; must be greater than zero. |
 | **Tilt** | Nose-up rotation in degrees about the origin (the leading edge), from −90 to +90. |
@@ -97,7 +98,7 @@ anything other than a letter, digit or underscore with `_` (`Panel_Wing`).
 1. Run **Update Airfoil**.
 2. **Click a curve or the profile** of the airfoil sketch in the viewport. The
    dialog reads the sketch’s current parameters and fills in every field.
-3. Edit the chord, tilt, origin X/Y, point count, airfoil, named airfoil,
+3. Edit the chord, tilt, origin X/Y, point count, profile, NACA code,
    coordinates, plane (including **Pick a face…** to move it onto a planar face),
    or **Flip profile** as needed.
 4. Press **Finish** (the dialog’s Run button). The plugin writes the new values
@@ -165,7 +166,10 @@ is still listed until the `{prefix}_*` parameters are removed.
   clamped to 200 the next time the Update dialog prefills it.
 - Custom coordinates are expected normalized (x from 0 to 1, y as a fraction of
   chord). Both Selig (one loop from the trailing edge) and Lednicer (two point
-  counts, then each surface from the leading edge) layouts are read.
+  counts, then each surface from the leading edge) layouts are read. The
+  **Coordinates** box is drawn on one line in SolidCraft 0.57, so pasting a
+  multi-line `.dat` file is accepted whether the host keeps or collapses its
+  newlines.
 - NACA profiles use a closed trailing edge (the −0.1036 thickness coefficient),
   which differs from the classic −0.1015 open edge by a fraction of a percent.
 - The bundled named profiles are public coordinate tables from the
@@ -230,7 +234,7 @@ existing sketch (including a name with a space), custom Selig coordinates, custo
 Lednicer coordinates with an open trailing edge, updating every parameter,
 changing the plane, flipping, the 200-point cap, prefilling from the dialog hook,
 the Airfoil Sketches panel and its create/edit actions, and invalid input (28
-cases). The Rust crate also has 13 unit tests for the dialog-hook patches and
+cases). The Rust crate also has 14 unit tests for the dialog-hook patches and
 panel rows:
 
 ```sh
@@ -262,6 +266,6 @@ This writes `airfoil-sketch.zip` with `plugin.json`, `airfoil-sketch.wasm` and
 `airfoil-sketch.zip` as the package and `docs/cover.png` as the cover. To publish
 a version, rebuild the zip from the same `plugin.json`, commit it with this file
 and the cover on the default branch, make `solidcraft-workshop.json`'s `version`
-match, then push a tag named `v0.4.0` (or `0.4.0`). The Workshop reads the files
+match, then push a tag named `v0.4.1` (or `0.4.1`). The Workshop reads the files
 at that tag. See
 [Publishing on the SolidCraft Workshop](https://workshop.solidcraft.io/docs/publishing).

@@ -1,5 +1,14 @@
 # Airfoil Sketch Plugin — TODO
 
+## Requested changes (0.4.1)
+- [x] Split the profile choice: the **Profile** picker now has **NACA 4/5-digit**
+      and **Add your own…** as explicit options, with the **NACA code** box shown
+      for NACA and **Coordinates** shown for **Add your own…**.
+- [x] Parse pasted `.dat` coordinates when the host's single-line **Coordinates**
+      box collapses the file's newlines into spaces (pair every run of numbers
+      on a line). Reproduced with `FAD24.dat`.
+- [x] Bump to 0.4.1, rebuild the wasm and repackage.
+
 ## Requested changes (0.4.0)
 - [x] Add a pen/Edit action to each **Airfoil Sketches** panel row that opens the
       **Update Airfoil** dialog for that managed sketch. The host table has no
