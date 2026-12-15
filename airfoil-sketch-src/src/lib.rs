@@ -24,6 +24,38 @@ use serde_json::{json, Map, Value};
 const DEFAULT_POINTS: i64 = 80;
 const MIN_POINTS: i64 = 16;
 const MAX_POINTS: i64 = 200;
+const MAX_TE_POINTS: i64 = 64;
+
+/// What happens at the trailing edge of the drawn profile.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TeMode {
+    /// Leave the profile's own trailing edge as it comes from the source.
+    Keep,
+    /// Join the two surfaces, with a straight segment when they do not meet.
+    Closed,
+    /// Leave the two surfaces unjoined.
+    Open,
+}
+
+impl TeMode {
+    fn as_str(self) -> &'static str {
+        match self {
+            TeMode::Keep => "keep",
+            TeMode::Closed => "closed",
+            TeMode::Open => "open",
+        }
+    }
+
+    /// Whether the mode uses `te_gap` at all.
+    fn uses_gap(self) -> bool {
+        !matches!(self, TeMode::Keep)
+    }
+
+    /// Whether the two surfaces are joined by a closing segment.
+    fn joins(self) -> bool {
+        !matches!(self, TeMode::Open)
+    }
+}
 
 struct Plugin;
 
@@ -137,12 +169,17 @@ fn create(params: &Value) -> Result<Value, PluginError> {
     let origin_x = number(params, "origin_x", 0.0);
     let origin_y = number(params, "origin_y", 0.0);
     let points = integer(params, "points", DEFAULT_POINTS);
+    let te_mode = parse_te_mode(&string(params, "te_mode", "keep"))?;
+    let te_gap = number(params, "te_gap", 0.0);
+    let te_points = integer(params, "te_points", 0);
     let user_flip = boolean(params, "flip", false);
 
     if chord <= 0.0 || !chord.is_finite() {
         return Err(invalid("chord", "the chord must be greater than zero"));
     }
     validate_points(points)?;
+    validate_trailing_edge(te_mode, te_gap, chord)?;
+    validate_te_points(te_points)?;
 
     // "Add your own coordinates" is the `custom` profile choice. Callers that
     // still pass `airfoil: "custom"` keep the old behaviour through `build`.
@@ -155,7 +192,7 @@ fn create(params: &Value) -> Result<Value, PluginError> {
     } else {
         airfoil.as_str()
     };
-    let profile =
+    let mut profile =
         airfoil::build(&named, profile_text, &coordinates, points as usize).map_err(|e| {
             e.into_plugin(if adding_custom {
                 "coordinates"
@@ -163,6 +200,11 @@ fn create(params: &Value) -> Result<Value, PluginError> {
                 "airfoil"
             })
         })?;
+    if te_mode.uses_gap() {
+        profile
+            .set_trailing_edge_gap(te_gap, chord)
+            .map_err(|e| e.into_plugin("te_gap"))?;
+    }
 
     let mut inspection: Option<Value> = None;
     let (name, prefix, plane, plane_label, flip, picked) = if existing {
@@ -275,7 +317,7 @@ fn create(params: &Value) -> Result<Value, PluginError> {
         json!(points),
         "",
         &format!(
-            "Points around the `{name}` airfoil profile; the leading and trailing edges are shared. Edit it, then run Update Airfoil to redraw."
+            "Points around the `{name}` airfoil profile; the leading edge is shared, and so is a trailing edge with a zero gap. Edit it, then run Update Airfoil to redraw."
         ),
     )?;
     add_parameter(
@@ -295,6 +337,29 @@ fn create(params: &Value) -> Result<Value, PluginError> {
         points_name,
         airfoil_name,
     ];
+    let te_mode_name = format!("{prefix}_te_mode");
+    add_parameter(
+        &te_mode_name,
+        json!(te_mode.as_str()),
+        "text",
+        &te_mode_comment(&name),
+    )?;
+    parameter_names.push(te_mode_name);
+    if te_mode.uses_gap() {
+        let te_gap_name = format!("{prefix}_te_gap");
+        add_parameter(&te_gap_name, json!(te_gap), "mm", &te_gap_comment(&name))?;
+        parameter_names.push(te_gap_name);
+    }
+    if te_points > 0 {
+        let te_points_name = format!("{prefix}_te_points");
+        add_parameter(
+            &te_points_name,
+            json!(te_points),
+            "",
+            &te_points_comment(&name),
+        )?;
+        parameter_names.push(te_points_name);
+    }
     if profile.canonical_name.eq_ignore_ascii_case("custom") {
         let coordinates_name = format!("{prefix}_coordinates");
         add_parameter(
@@ -330,7 +395,7 @@ fn create(params: &Value) -> Result<Value, PluginError> {
         }
         run("sketch.create", args)?;
     }
-    let drawn = draw(&prefix, &profile)?;
+    let drawn = draw(&prefix, &profile, te_mode.joins(), te_points as usize)?;
     run("sketch.finish", json!({}))?;
     if preview {
         preview_surface(&name, &drawn.curves)?;
@@ -345,6 +410,9 @@ fn create(params: &Value) -> Result<Value, PluginError> {
         "flip": flip,
         "points": profile.total_points(),
         "trailing_edge": if profile.trailing_edge_closed { "closed" } else { "open" },
+        "te_mode": te_mode.as_str(),
+        "te_gap": if te_mode.uses_gap() { json!(te_gap) } else { Value::Null },
+        "te_points": te_points,
         "added_to_existing": existing,
         "parameters": parameter_names,
     }))
@@ -430,6 +498,23 @@ fn rebuild(params: &Value) -> Result<Value, PluginError> {
         .get(&format!("{prefix}_coordinates"))
         .map(parameter_text)
         .unwrap_or_default();
+    let te_mode_key = format!("{prefix}_te_mode");
+    let te_gap_key = format!("{prefix}_te_gap");
+    let current_te_mode = existing
+        .get(&te_mode_key)
+        .map(parameter_text)
+        .and_then(|text| parse_te_mode(&text).ok())
+        .unwrap_or(TeMode::Keep);
+    let current_te_gap = existing
+        .get(&te_gap_key)
+        .and_then(|parameter| parameter.get("value"))
+        .and_then(Value::as_f64);
+    let current_te_points = existing
+        .get(&format!("{prefix}_te_points"))
+        .and_then(|parameter| parameter.get("value"))
+        .and_then(Value::as_f64)
+        .map(|value| value.round().clamp(0.0, MAX_TE_POINTS as f64) as i64)
+        .unwrap_or(0);
 
     let named = string(params, "named_airfoil", "");
     let adding_custom = named.eq_ignore_ascii_case("custom");
@@ -437,6 +522,17 @@ fn rebuild(params: &Value) -> Result<Value, PluginError> {
     let coordinates = string(params, "coordinates", "");
     let points_field = optional_integer(params, "points").unwrap_or(0);
     let flip = boolean(params, "flip", false);
+    let te_mode_field = string(params, "te_mode", "");
+    let te_mode_change = if te_mode_field.is_empty() {
+        None
+    } else {
+        Some(parse_te_mode(&te_mode_field)?)
+    };
+    let te_gap_field = optional_number(params, "te_gap");
+    let te_points_field = optional_integer(params, "te_points");
+    let te_mode = te_mode_change.unwrap_or(current_te_mode);
+    let te_gap = te_gap_field.or(current_te_gap).unwrap_or(0.0);
+    let te_points = te_points_field.unwrap_or(current_te_points);
 
     // `custom` is the "Add your own coordinates" profile choice; a caller that
     // still passes `airfoil: "custom"` keeps the old behaviour.
@@ -510,6 +606,43 @@ fn rebuild(params: &Value) -> Result<Value, PluginError> {
     } else {
         current_points(&existing, &prefix)
     };
+    validate_trailing_edge(te_mode, te_gap, chord_now)?;
+    validate_te_points(te_points)?;
+
+    // Store the new trailing-edge choice, adding parameters to sketches made
+    // before 0.5.0 instead of making them required.
+    let te_mode_exists = existing.contains_key(&te_mode_key);
+    let te_gap_exists = existing.contains_key(&te_gap_key);
+    let te_points_key = format!("{prefix}_te_points");
+    let te_points_exists = existing.contains_key(&te_points_key);
+    let mut te_mode_to_add: Option<TeMode> = None;
+    let mut te_gap_to_add: Option<f64> = None;
+    let mut te_points_to_add: Option<i64> = None;
+    match te_mode_change {
+        Some(mode) if te_mode_exists => {
+            changes.insert(te_mode_key.clone(), json!(mode.as_str()));
+        }
+        Some(mode) => te_mode_to_add = Some(mode),
+        None if !te_mode_exists => te_mode_to_add = Some(current_te_mode),
+        None => {}
+    }
+    if te_mode.uses_gap() {
+        match te_gap_field {
+            Some(gap) if te_gap_exists => {
+                changes.insert(te_gap_key.clone(), json!(gap));
+            }
+            Some(gap) => te_gap_to_add = Some(gap),
+            None if !te_gap_exists => te_gap_to_add = Some(te_gap),
+            None => {}
+        }
+    }
+    if let Some(points) = te_points_field {
+        if te_points_exists {
+            changes.insert(te_points_key.clone(), json!(points));
+        } else if points > 0 {
+            te_points_to_add = Some(points);
+        }
+    }
 
     let plane_choice = string(params, "plane", "").to_ascii_uppercase();
     let plane_name = string(params, "plane_name", "");
@@ -543,17 +676,36 @@ fn rebuild(params: &Value) -> Result<Value, PluginError> {
     };
 
     // Build before changing anything.
-    let profile = if current_airfoil.eq_ignore_ascii_case("custom") {
+    let mut profile = if current_airfoil.eq_ignore_ascii_case("custom") {
         airfoil::from_custom(&current_coordinates, points)
             .map_err(|e| e.into_plugin("coordinates"))?
     } else {
         airfoil::from_name(&current_airfoil, points).map_err(|e| e.into_plugin("airfoil"))?
     };
+    if te_mode.uses_gap() {
+        profile
+            .set_trailing_edge_gap(te_gap, chord_now)
+            .map_err(|e| e.into_plugin("te_gap"))?;
+    }
 
     let curves = managed_curves(&inspection, &prefix);
 
     if !changes.is_empty() {
         run("parameters.change", json!({ "changes": changes }))?;
+    }
+    if let Some(mode) = te_mode_to_add {
+        add_parameter(
+            &te_mode_key,
+            json!(mode.as_str()),
+            "text",
+            &te_mode_comment(&name),
+        )?;
+    }
+    if let Some(gap) = te_gap_to_add {
+        add_parameter(&te_gap_key, json!(gap), "mm", &te_gap_comment(&name))?;
+    }
+    if let Some(points) = te_points_to_add {
+        add_parameter(&te_points_key, json!(points), "", &te_points_comment(&name))?;
     }
     if let Some(text) = coordinates_to_add {
         add_parameter(
@@ -578,7 +730,7 @@ fn rebuild(params: &Value) -> Result<Value, PluginError> {
     if !curves.is_empty() {
         run("sketch.delete", json!({"entities": curves}))?;
     }
-    let drawn = draw(&prefix, &profile)?;
+    let drawn = draw(&prefix, &profile, te_mode.joins(), te_points as usize)?;
     run("sketch.finish", json!({}))?;
     if preview {
         preview_surface(&name, &drawn.curves)?;
@@ -597,6 +749,9 @@ fn rebuild(params: &Value) -> Result<Value, PluginError> {
         "plane": plane_label,
         "flip": flip,
         "trailing_edge": if profile.trailing_edge_closed { "closed" } else { "open" },
+        "te_mode": te_mode.as_str(),
+        "te_gap": if te_mode.uses_gap() { json!(te_gap) } else { Value::Null },
+        "te_points": te_points,
         "redrawn": true,
     }))
 }
@@ -609,7 +764,12 @@ struct Drawn {
     curves: Vec<String>,
 }
 
-fn draw(prefix: &str, profile: &airfoil::Profile) -> Result<Drawn, PluginError> {
+fn draw(
+    prefix: &str,
+    profile: &airfoil::Profile,
+    join_trailing_edge: bool,
+    te_points: usize,
+) -> Result<Drawn, PluginError> {
     let upper_points: Vec<Value> = profile
         .upper
         .iter()
@@ -645,7 +805,7 @@ fn draw(prefix: &str, profile: &airfoil::Profile) -> Result<Drawn, PluginError> 
     let lower = run("sketch.spline.fit_point", json!({ "points": lower_points }))?;
     curves.extend(created_curves(&lower));
 
-    if !profile.trailing_edge_closed {
+    if !profile.trailing_edge_closed && join_trailing_edge {
         let ids = created_points(&lower)?;
         let lower_trailing_edge = ids.last().cloned().ok_or_else(|| {
             invalid(
@@ -653,13 +813,12 @@ fn draw(prefix: &str, profile: &airfoil::Profile) -> Result<Drawn, PluginError> 
                 "the lower surface returned no trailing-edge point",
             )
         })?;
-        let line = run(
-            "sketch.line",
-            json!({ "points": [
-                { "ref": lower_trailing_edge },
-                { "ref": trailing_edge },
-            ] }),
-        )?;
+        let mut line_points = vec![json!({ "ref": lower_trailing_edge })];
+        for point in profile.trailing_edge_interior(te_points.min(MAX_TE_POINTS as usize)) {
+            line_points.push(point_expr(prefix, point));
+        }
+        line_points.push(json!({ "ref": trailing_edge }));
+        let line = run("sketch.line", json!({ "points": line_points }))?;
         curves.extend(created_curves(&line));
     }
     Ok(Drawn { curves })
@@ -1250,6 +1409,29 @@ fn prefill_from(name: &str, params: &HashMap<String, Value>) -> Value {
         }
         patches.insert("points".into(), json!({ "value": points }));
     }
+    // A 0.4.x sketch has no trailing-edge parameters; it opens as Keep with 0.
+    let te_mode = params
+        .get(&format!("{prefix}_te_mode"))
+        .map(parameter_text)
+        .and_then(|text| parse_te_mode(&text).ok())
+        .unwrap_or(TeMode::Keep);
+    let te_gap = params
+        .get(&format!("{prefix}_te_gap"))
+        .and_then(|parameter| parameter.get("value"))
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0);
+    patches.insert("te_mode".into(), json!({ "value": te_mode.as_str() }));
+    patches.insert(
+        "te_gap".into(),
+        json!({ "value": if te_gap.is_finite() { te_gap.max(0.0) } else { 0.0 } }),
+    );
+    let te_points = params
+        .get(&format!("{prefix}_te_points"))
+        .and_then(|parameter| parameter.get("value"))
+        .and_then(Value::as_f64)
+        .map(|value| (value.round() as i64).clamp(0, MAX_TE_POINTS))
+        .unwrap_or(0);
+    patches.insert("te_points".into(), json!({ "value": te_points }));
 
     let current = params
         .get(&airfoil_key)
@@ -1342,6 +1524,78 @@ fn validate_points(points: i64) -> Result<(), PluginError> {
             ),
         ))
     }
+}
+
+fn parse_te_mode(text: &str) -> Result<TeMode, PluginError> {
+    match text.trim().to_ascii_lowercase().as_str() {
+        "" | "keep" => Ok(TeMode::Keep),
+        "closed" => Ok(TeMode::Closed),
+        "open" => Ok(TeMode::Open),
+        other => Err(invalid(
+            "te_mode",
+            format!("choose Keep, Closed or Open for the trailing edge, not `{other}`"),
+        )),
+    }
+}
+
+fn validate_trailing_edge(mode: TeMode, gap: f64, chord: f64) -> Result<(), PluginError> {
+    if !gap.is_finite() || gap < 0.0 {
+        return Err(invalid(
+            "te_gap",
+            "the trailing edge gap must be zero or greater, in mm",
+        ));
+    }
+    if !mode.uses_gap() {
+        return Ok(());
+    }
+    if !chord.is_finite() || chord <= 0.0 {
+        return Err(invalid("chord", "the chord must be greater than zero"));
+    }
+    if gap >= chord {
+        return Err(invalid(
+            "te_gap",
+            format!(
+                "the trailing edge gap must be smaller than the chord ({} mm)",
+                number_literal(chord)
+            ),
+        ));
+    }
+    if mode == TeMode::Open && gap <= 0.0 {
+        return Err(invalid(
+            "te_gap",
+            "an open trailing edge needs a gap greater than zero; set the gap or choose Closed",
+        ));
+    }
+    Ok(())
+}
+
+fn te_mode_comment(name: &str) -> String {
+    format!(
+        "Trailing edge of the `{name}` airfoil: `keep` leaves the profile's own edge, `closed` joins it with a straight segment, and `open` leaves it open. Applied by Update Airfoil."
+    )
+}
+
+fn te_gap_comment(name: &str) -> String {
+    format!(
+        "Trailing edge gap of the `{name}` airfoil in mm, exact at the chord it was applied with. Applied by Update Airfoil; changing the chord scales it until then."
+    )
+}
+
+fn validate_te_points(points: i64) -> Result<(), PluginError> {
+    if (0..=MAX_TE_POINTS).contains(&points) {
+        Ok(())
+    } else {
+        Err(invalid(
+            "te_points",
+            format!("the trailing edge point count must be between 0 and {MAX_TE_POINTS}"),
+        ))
+    }
+}
+
+fn te_points_comment(name: &str) -> String {
+    format!(
+        "Points on the straight trailing-edge line of the `{name}` airfoil, evenly spaced between its two ends. 0 draws only the two ends. Applied by Update Airfoil."
+    )
 }
 
 fn required_string(params: &Value, field: &str) -> Result<String, PluginError> {
@@ -1576,6 +1830,164 @@ mod tests {
             json!({ "face": [10.0, 20.0, 30.0], "body": "Body1", "index": 3, "path": [7] })
         );
         assert!(picked_plane(&json!({})).is_none());
+    }
+
+    #[test]
+    fn managed_curves_finds_a_trailing_edge_line() {
+        let inspection = json!({
+            "points": [
+                { "id": "p1", "fixed_by": { "x": "AF_origin_x + AF_chord * cos(AF_tilt)", "y": "AF_origin_y" } },
+                { "id": "p2", "fixed_by": { "x": "AF_origin_x", "y": "AF_origin_y" } },
+                { "id": "q1", "fixed_by": { "x": "10", "y": "20" } }
+            ],
+            "curves": [
+                { "id": "line", "points": ["p1", "p2"] },
+                { "id": "other", "points": ["q1"] }
+            ]
+        });
+        assert_eq!(managed_curves(&inspection, "AF"), vec!["line".to_string()]);
+    }
+
+    fn te_distance(profile: &airfoil::Profile) -> f64 {
+        let upper = profile.upper[0];
+        let lower = profile.lower[profile.lower.len() - 1];
+        ((upper.x - lower.x).powi(2) + (upper.y - lower.y).powi(2)).sqrt()
+    }
+
+    #[test]
+    fn trailing_edge_gap_is_exact_after_scaling_and_rotation() {
+        let mut profile = airfoil::from_name("NACA 2412", 80).unwrap();
+        let leading_edge = profile.upper[profile.upper.len() - 1];
+        profile.set_trailing_edge_gap(0.8, 140.0).unwrap();
+        assert!(!profile.trailing_edge_closed);
+        assert!((te_distance(&profile) * 140.0 - 0.8).abs() < 1e-12);
+        assert_eq!(profile.upper[profile.upper.len() - 1], leading_edge);
+
+        // The sketch expressions scale and rotate the trailing-edge vector; a
+        // rotation preserves its length.
+        let upper = profile.upper[0];
+        let lower = profile.lower[profile.lower.len() - 1];
+        let tilt: f64 = 17.0_f64.to_radians();
+        let dx = upper.x - lower.x;
+        let dy = upper.y - lower.y;
+        let x = 140.0 * (dx * tilt.cos() + dy * tilt.sin());
+        let y = 140.0 * (-dx * tilt.sin() + dy * tilt.cos());
+        assert!((x.hypot(y) - 0.8).abs() < 1e-9);
+    }
+
+    #[test]
+    fn trailing_edge_gap_reaches_the_target_from_a_baseline_gap() {
+        let text = "1.0 0.01\n0.5 0.05\n0.0 0.0\n0.5 -0.05\n1.0 -0.01";
+        let mut profile = airfoil::from_custom(text, 80).unwrap();
+        assert!(!profile.trailing_edge_closed);
+        profile.set_trailing_edge_gap(0.5, 100.0).unwrap();
+        assert!((te_distance(&profile) * 100.0 - 0.5).abs() < 1e-12);
+    }
+
+    #[test]
+    fn zero_trailing_edge_gap_closes_an_open_profile() {
+        let text = "1.0 0.01\n0.5 0.05\n0.0 0.0\n0.5 -0.05\n1.0 -0.01";
+        let mut profile = airfoil::from_custom(text, 80).unwrap();
+        profile.set_trailing_edge_gap(0.0, 100.0).unwrap();
+        assert!(profile.trailing_edge_closed);
+        let lower_last = profile.lower.len() - 1;
+        assert_eq!(profile.upper[0], profile.lower[lower_last]);
+        assert_eq!(profile.trailing_edge_gap, 0.0);
+    }
+
+    #[test]
+    fn trailing_edge_gap_snaps_unequal_x_coordinates() {
+        let text = "1.0 0.01\n0.5 0.05\n0.0 0.0\n0.5 -0.05\n0.999 -0.01";
+        let mut profile = airfoil::from_custom(text, 80).unwrap();
+        profile.set_trailing_edge_gap(0.4, 100.0).unwrap();
+        let upper = profile.upper[0];
+        let lower = profile.lower[profile.lower.len() - 1];
+        assert!((upper.x - lower.x).abs() < 1e-12);
+        assert!((te_distance(&profile) * 100.0 - 0.4).abs() < 1e-12);
+    }
+
+    #[test]
+    fn trailing_edge_gap_rejects_negative_or_zero_chord() {
+        let mut profile = airfoil::from_name("NACA 2412", 80).unwrap();
+        assert!(profile.set_trailing_edge_gap(-0.1, 100.0).is_err());
+        assert!(profile.set_trailing_edge_gap(0.1, 0.0).is_err());
+    }
+
+    #[test]
+    fn trailing_edge_prefill_maps_stored_values() {
+        let mut params = params("NACA 2412");
+        params.insert(
+            "AF_te_mode".into(),
+            json!({ "text": "open", "expression": "open" }),
+        );
+        params.insert("AF_te_gap".into(), json!({ "value": 0.6 }));
+        let patch = prefill_from("AF", &params);
+        assert_eq!(patch["te_mode"]["value"], json!("open"));
+        assert_eq!(patch["te_gap"]["value"], json!(0.6));
+    }
+
+    #[test]
+    fn trailing_edge_prefill_defaults_for_an_old_sketch() {
+        let patch = prefill_from("AF", &params("NACA 2412"));
+        assert_eq!(patch["te_mode"]["value"], json!("keep"));
+        assert_eq!(patch["te_gap"]["value"], json!(0.0));
+    }
+
+    #[test]
+    fn trailing_edge_validation_checks_the_mode_and_gap() {
+        assert_eq!(parse_te_mode(" Keep ").unwrap(), TeMode::Keep);
+        assert!(parse_te_mode("sideways").is_err());
+        assert!(validate_trailing_edge(TeMode::Open, 0.0, 100.0).is_err());
+        assert!(validate_trailing_edge(TeMode::Open, 0.5, 100.0).is_ok());
+        assert!(validate_trailing_edge(TeMode::Closed, 0.0, 100.0).is_ok());
+        assert!(validate_trailing_edge(TeMode::Closed, 100.0, 100.0).is_err());
+        assert!(validate_trailing_edge(TeMode::Keep, 0.0, 0.0).is_ok());
+        assert!(validate_te_points(-1).is_err());
+        assert!(validate_te_points(0).is_ok());
+        assert!(validate_te_points(MAX_TE_POINTS).is_ok());
+        assert!(validate_te_points(MAX_TE_POINTS + 1).is_err());
+    }
+
+    #[test]
+    fn trailing_edge_interior_points_are_evenly_spaced() {
+        let mut profile = airfoil::from_name("NACA 2412", 80).unwrap();
+        profile.set_trailing_edge_gap(1.0, 100.0).unwrap();
+        let upper = profile.upper[0];
+        let lower = profile.lower[profile.lower.len() - 1];
+
+        assert!(profile.trailing_edge_interior(0).is_empty());
+        let middle = profile.trailing_edge_interior(1);
+        assert_eq!(middle.len(), 1);
+        assert!((middle[0].x - (upper.x + lower.x) / 2.0).abs() < 1e-12);
+        assert!((middle[0].y - (upper.y + lower.y) / 2.0).abs() < 1e-12);
+
+        let points = profile.trailing_edge_interior(3);
+        assert_eq!(points.len(), 3);
+        for (index, point) in points.iter().enumerate() {
+            let t = (index + 1) as f64 / 4.0;
+            assert!((point.x - (lower.x + (upper.x - lower.x) * t)).abs() < 1e-12);
+            assert!((point.y - (lower.y + (upper.y - lower.y) * t)).abs() < 1e-12);
+            let cross = (upper.x - lower.x) * (point.y - lower.y)
+                - (upper.y - lower.y) * (point.x - lower.x);
+            assert!(
+                cross.abs() < 1e-12,
+                "the point must lie on the straight line"
+            );
+        }
+    }
+
+    #[test]
+    fn trailing_edge_points_prefill_clamps() {
+        let mut params = params("NACA 2412");
+        params.insert("AF_te_points".into(), json!({ "value": 3.0 }));
+        assert_eq!(prefill_from("AF", &params)["te_points"]["value"], json!(3));
+        params.insert("AF_te_points".into(), json!({ "value": 999.0 }));
+        assert_eq!(
+            prefill_from("AF", &params)["te_points"]["value"],
+            json!(MAX_TE_POINTS)
+        );
+        params.insert("AF_te_points".into(), json!({ "value": -2.0 }));
+        assert_eq!(prefill_from("AF", &params)["te_points"]["value"], json!(0));
     }
 }
 

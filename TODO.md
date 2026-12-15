@@ -1,5 +1,86 @@
 # Airfoil Sketch Plugin — TODO
 
+## Requested changes (0.5.0) — trailing edge
+
+- [x] Make the trailing edge a user choice: an exact physical gap in mm and
+      whether the profile closes across it. Add `te_mode` (`Keep`, `Closed`,
+      `Open`) and `te_gap` (mm, default `0`). `Keep` is today's behaviour and
+      ignores the gap; `Closed` joins the two surfaces with a straight segment
+      (a gap of `0` makes them meet); `Open` leaves the contour open. This is
+      deliberately not the issue's "0 keeps the baseline" rule: an explicit
+      `0` must be able to close a `.dat` whose trailing edge already has a gap,
+      and `Keep` is the unambiguous way to preserve the source.
+- [x] `airfoil.rs`: add `Profile::set_trailing_edge_gap(gap_mm, chord)` and call
+      it after resampling, before drawing. Compute the source gap, taper both
+      surfaces by `(x - x_le) / (x_te - x_le)`, offset the upper by `+Δ/2` and
+      the lower by `−Δ/2` with
+      `Δ = gap_mm/chord − (y_upper_TE − y_lower_TE)`, and snap the two
+      trailing-edge x coordinates together first so the target is the real
+      point-to-point distance. Snap the trailing-edge points when the target is
+      `0`. The leading edge and camber line stay put, and the gap stays exact
+      under chord scaling, tilt and origin translation because the offset is
+      baked into the normalized coordinates before `point_expr`.
+- [x] Keep `Profile::trailing_edge_closed` meaning "the two surfaces share the
+      trailing-edge point" and let `draw` take the closure choice: shared point
+      and no line (gap `0`), separate points plus `sketch.line` (`Closed`), or
+      separate points and no line (`Open`). Verify `managed_curves` still finds
+      the closing line, so changing the mode on Update deletes and redraws it.
+- [x] Add `te_points`: an integer 0–64 (default `0`) that puts that many evenly
+      spaced, collinear points on the straight closing line; `1` puts one at its
+      midpoint. `Profile::trailing_edge_interior` computes them, `draw` passes
+      them to `sketch.line`, and the count is stored as `{prefix}_te_points` only
+      when above `0`. Prefill, create and rebuild map it; unit tests cover the
+      spacing, collinearity and clamping.
+- [x] `plugin.json`, both the create and rebuild schemas: add a **Trailing edge**
+      section with `te_mode` (oneOf **Keep profile trailing edge**, **Closed
+      (straight segment)**, **Open (no closing line)**, default `Keep`) and
+      `te_gap` (number, mm, minimum `0`, default `0`, visible when the mode is
+      not `Keep`; use a `not`/`eq` visibility rule). Keep the schema in the host
+      subset.
+- [x] `create`: read and validate the mode and gap before building anything;
+      apply the gap to the profile before writing parameters or geometry; create
+      `{prefix}_te_mode` always and `{prefix}_te_gap` when the mode uses it,
+      with comments that say they are applied by **Update Airfoil**, like
+      `points`.
+- [x] `rebuild`: accept both fields as optional (absent keeps the stored mode
+      and gap), treat a missing `{prefix}_te_mode` on a 0.4.x sketch as `Keep`
+      and add the parameter on the next redraw, and keep both out of the required
+      list so old designs still update.
+- [x] Validate with `invalid("te_gap", ...)` / `invalid("te_mode", ...)`: the
+      gap is finite, `>= 0` and below the chord; `Open` needs an effective gap
+      greater than zero. Keep the field names stable.
+- [x] `prefill_from`: map the stored `{prefix}_te_mode` (default `Keep`) and
+      `{prefix}_te_gap` (default `0`) like the other fields; add unit tests for
+      the patches, including an old sketch with neither parameter.
+- [x] Replies from create and rebuild: add `te_mode` (`keep`/`closed`/`open`)
+      and `te_gap` (mm, or `null` for `Keep`), leaving `trailing_edge` as the
+      measured source state so the existing cases keep matching.
+- [x] Keep dialog Preview best-effort for an open contour: there is no closed
+      profile to patch into the stand-in surface, so skip or ignore that step
+      and still call `view.fit` once.
+- [x] README: add the two fields and the three mode meanings; add
+      `Wing_te_mode` / `Wing_te_gap` to the parameter table (applied by Update
+      Airfoil); explain that the gap is exact at the chord it was applied with,
+      that changing chord live scales it, that `Open` needs a gap, and that an
+      open contour has no stand-in preview surface. Update the tests paragraph
+      and case count.
+- [x] Tests: unit tests for a closed NACA, a non-zero baseline `.dat`, a target
+      of `0`, unequal trailing-edge x, and a gap above the baseline; a prefill
+      case for the new fields. The crate now has 25 unit tests.
+- [ ] Plugin cases for the trailing edge: create with a gap (distinct
+      trailing-edge points and a closing line of exactly two points), `Open`
+      with a gap (no line), `Open` without a gap (error), `Closed` with gap `0`,
+      `te_points` at `0` and at `2` (one line versus three collinear segments),
+      and rebuild from `Closed` to `Open` and back. The local
+      `airfoil-sketch/tests` fixtures and a working `solidcraft-cli` are not
+      available in this checkout.
+- [x] Bump to **0.5.0** in `plugin.json`, `Cargo.toml`,
+      `solidcraft-workshop.json` and the README; rebuild the wasm and the zip.
+- [ ] Run `solidcraft-cli plugin check` / `plugin test --require-cases`, then
+      commit the manifest, wasm, zip, sources, WIT/lock, tests and docs together
+      and tag `v0.5.0`. The installed CLI wrapper here points at a missing app, so
+      the check could not run.
+
 ## Requested changes (0.4.1)
 - [x] Split the profile choice: the **Profile** picker now has **NACA 4/5-digit**
       and **Add your own…** as explicit options, with the **NACA code** box shown
@@ -140,6 +221,10 @@
       (0.3.0: Create preview and Update on 0.57.0).
 
 ## Possible follow-ups
+- [ ] Make the trailing-edge gap **live** by referencing it in `point_expr`
+      (instead of applying it on Update), so changing `te_gap` or `chord` keeps
+      the gap physical without a redraw. Needs a parameter migration for
+      designs made before 0.5.0.
 - [ ] Optional tilt pivot parameter (currently the leading edge)
 - [ ] More named profiles, or loading a user `.dat` file through a folder grant
 - [ ] Give named profiles their own dialog section: pick the profile family

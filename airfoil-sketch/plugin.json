@@ -1,8 +1,8 @@
 {
   "id": "airfoil-sketch",
   "name": "Airfoil Sketch",
-  "version": "0.4.1",
-  "description": "Draw parametric airfoil sketches: NACA 4/5-digit, named profiles (MH 60, RG 15, ...), or pasted coordinates, with live chord, tilt and origin parameters.",
+  "version": "0.5.0",
+  "description": "Draw parametric airfoil sketches: NACA 4/5-digit, named profiles (MH 60, RG 15, ...), or pasted coordinates, with live chord, tilt and origin parameters and a configurable trailing edge.",
   "min_host_version": "0.57.0",
   "capabilities": [
     "commands@0.2",
@@ -275,6 +275,55 @@
               "minimum": 16,
               "maximum": 200
             },
+            "te_mode": {
+              "type": "string",
+              "title": "Trailing edge",
+              "description": "Keep the profile's own trailing edge, close it with a straight segment, or leave it open.",
+              "default": "keep",
+              "oneOf": [
+                {
+                  "const": "keep",
+                  "title": "Keep profile trailing edge"
+                },
+                {
+                  "const": "closed",
+                  "title": "Closed (straight segment)"
+                },
+                {
+                  "const": "open",
+                  "title": "Open (no closing line)"
+                }
+              ],
+              "x-solidcraft-section": "Trailing edge"
+            },
+            "te_gap": {
+              "type": "number",
+              "title": "Trailing edge gap",
+              "description": "Distance in mm between the two trailing-edge points; 0 makes them meet.",
+              "default": 0,
+              "minimum": 0,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "keep",
+                  "field": "te_mode"
+                }
+              }
+            },
+            "te_points": {
+              "type": "integer",
+              "title": "Trailing edge points",
+              "description": "Points on the straight closing line, evenly spaced between its ends. 0 draws only the two ends; 1 adds the midpoint. Used when a closing line is drawn.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 64,
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "open",
+                  "field": "te_mode"
+                }
+              }
+            },
             "chord": {
               "type": "number",
               "title": "Chord",
@@ -530,6 +579,57 @@
               "description": "Points around the profile, 16 to 200 and even.",
               "minimum": 16,
               "maximum": 200
+            },
+            "te_mode": {
+              "type": "string",
+              "title": "Trailing edge",
+              "description": "Keep the profile's own trailing edge, close it with a straight segment, leave it open, or keep the current choice.",
+              "default": "",
+              "oneOf": [
+                {
+                  "const": "",
+                  "title": "(Keep current)"
+                },
+                {
+                  "const": "keep",
+                  "title": "Keep profile trailing edge"
+                },
+                {
+                  "const": "closed",
+                  "title": "Closed (straight segment)"
+                },
+                {
+                  "const": "open",
+                  "title": "Open (no closing line)"
+                }
+              ],
+              "x-solidcraft-section": "Trailing edge"
+            },
+            "te_gap": {
+              "type": "number",
+              "title": "Trailing edge gap",
+              "description": "Distance in mm between the two trailing-edge points; 0 makes them meet. Empty keeps the stored gap.",
+              "minimum": 0,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "keep",
+                  "field": "te_mode"
+                }
+              }
+            },
+            "te_points": {
+              "type": "integer",
+              "title": "Trailing edge points",
+              "description": "Points on the straight closing line, evenly spaced between its ends. 0 draws only the two ends; 1 adds the midpoint. Empty keeps the stored count.",
+              "minimum": 0,
+              "maximum": 64,
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "open",
+                  "field": "te_mode"
+                }
+              }
             },
             "chord": {
               "type": "number",

@@ -15,9 +15,26 @@ A SolidCraft command plugin that draws a **parametric airfoil sketch** from:
 The sketch is not a frozen picture. Every spline point is an expression that
 references user parameters, so changing the chord, tilt or origin moves the
 profile live. The profile name and point count are stored as parameters too and
-are applied by the **Update Airfoil** tool.
+are applied by the **Update Airfoil** tool. The trailing edge can keep the
+profile's own edge, close it with a straight segment at an exact gap in mm, or
+stay open.
 
-Version **0.4.1**, for SolidCraft **0.57.0** or newer.
+Version **0.5.0**, for SolidCraft **0.57.0** or newer.
+
+## What’s new in 0.5.0
+
+- **Trailing edge** is now a choice: **Keep** leaves the profile's own edge,
+  **Closed** joins the two surfaces with a straight segment, and **Open** leaves
+  the contour unjoined.
+- **Trailing edge gap** sets the exact distance in mm between the two
+  trailing-edge points, for any source — including a `.dat` whose trailing edge
+  already has a gap. It is applied by **Update Airfoil**, like the point count.
+- **Trailing edge points** adds evenly spaced points on the straight closing
+  line, for matching point counts in lofts. `0` keeps just its two ends; `1`
+  adds the midpoint.
+- The gap is exact at the chord it was applied with, and follows the profile
+  when it is scaled, tilted or moved.
+- 25 unit tests.
 
 ## What’s new in 0.4.1
 
@@ -71,7 +88,10 @@ runs design commands on the open design.
 | **Profile** | Pick **NACA 4/5-digit**, one of the bundled profiles, or **Add your own…** to paste coordinates. |
 | **NACA code** | The NACA 4/5-digit code, shown when Profile is **NACA 4/5-digit**. |
 | **Coordinates** | Selig or Lednicer `.dat` text (normalized x from 0 to 1), shown when Profile is **Add your own…**. |
-| **Points** | Number of points around the closed profile, upper and lower together. Must be even, 16–200. The leading and trailing edges are shared. |
+| **Points** | Number of points around the profile, upper and lower together. Must be even, 16–200. The leading edge is shared; a closed zero-gap trailing edge is shared too. |
+| **Trailing edge** | **Keep** leaves the profile's own trailing edge (a `.dat` gap stays as it is). **Closed** joins the upper and lower surfaces, with a straight segment when the gap is above zero. **Open** leaves the contour unjoined. |
+| **Trailing edge gap** | Shown when **Trailing edge** is **Closed** or **Open**: distance in mm between the two trailing-edge points at the current chord. `0` makes them meet. Must be below the chord; **Open** needs a value above zero. |
+| **Trailing edge points** | Shown unless **Trailing edge** is **Open**: evenly spaced points on the straight closing line, from 0 to 64. `0` draws only the line's two ends; `1` adds the midpoint. Ignored when no closing line is drawn (a shared trailing-edge point). |
 | **Chord** | Chord length in mm; must be greater than zero. |
 | **Tilt** | Nose-up rotation in degrees about the origin (the leading edge), from −90 to +90. |
 | **Origin X / Y** | Sketch-plane position of the leading edge in mm. |
@@ -87,6 +107,9 @@ For a sketch named `Wing`, the plugin creates:
 | `Wing_origin_y` | mm | Live: moves the leading edge along sketch Y. |
 | `Wing_points` | — | Applied by **Update Airfoil**. |
 | `Wing_airfoil` | text | Applied by **Update Airfoil**. |
+| `Wing_te_mode` | text | `keep`, `closed` or `open`; applied by **Update Airfoil**. |
+| `Wing_te_gap` | mm | Only for `closed` and `open`; the exact gap at the chord it was applied with. Applied by **Update Airfoil**. |
+| `Wing_te_points` | — | Only when above `0`; points on the straight closing line. Applied by **Update Airfoil**. |
 | `Wing_coordinates` | text | Only for custom profiles; applied by **Update Airfoil**. |
 
 Every parameter has a comment explaining what it does. When the sketch name is
@@ -99,8 +122,9 @@ anything other than a letter, digit or underscore with `_` (`Panel_Wing`).
 2. **Click a curve or the profile** of the airfoil sketch in the viewport. The
    dialog reads the sketch’s current parameters and fills in every field.
 3. Edit the chord, tilt, origin X/Y, point count, profile, NACA code,
-   coordinates, plane (including **Pick a face…** to move it onto a planar face),
-   or **Flip profile** as needed.
+   coordinates, trailing edge (**Keep**, **Closed**, **Open** and its gap), plane
+   (including **Pick a face…** to move it onto a planar face), or **Flip
+   profile** as needed.
 4. Press **Finish** (the dialog’s Run button). The plugin writes the new values
    to the `{prefix}_{parameter}` parameters and redraws the sketch.
 
@@ -154,9 +178,20 @@ is still listed until the `{prefix}_*` parameters are removed.
   prefix is the sketch name with non-identifier characters replaced by `_`. If
   you rename the sketch feature, rename its parameter prefix to match (or create
   a new sketch).
-- The leading edge is the origin and the tilt pivot. A sharp or closed trailing
-  edge is shared between the upper and lower splines; an open trailing edge is
-  closed with a short line.
+- The leading edge is the origin and the tilt pivot. **Keep** preserves the
+  source trailing edge: a sharp one is shared between the two splines, and a
+  source gap is closed with a short line. **Closed** sets an exact gap (0 makes
+  the two surfaces meet, with no line). **Open** leaves the two surfaces
+  unjoined.
+- The closing segment is a single straight line. **Trailing edge points** can
+  split it into evenly spaced, collinear segments (0–64 interior points; `1`
+  puts one in the middle) when a loft needs a particular point count along the
+  trailing edge. The setting is ignored when no line is drawn.
+- The trailing edge gap is set in mm at the chord used when the sketch is
+  created or updated. Changing `Wing_chord` live scales the whole profile, gap
+  included; run **Update Airfoil** to re-apply the exact gap at the new chord.
+  To return to a source `.dat` edge after using a gap, set **Trailing edge** to
+  **Keep** and run Update Airfoil.
 - On **XZ** the sketch’s own +y axis points along world −Z, so the plugin flips
   XZ sketches by default to keep the airfoil’s upper surface up. A construction
   plane has its own orientation; use **Flip profile** if it comes in upside
@@ -182,6 +217,8 @@ is still listed until the `{prefix}_*` parameters are removed.
   sketch curves only for its own sketch tools, not for a plugin dialog. If the
   kernel cannot patch the profile (for example heavily self-intersecting custom
   coordinates), the preview still frames the sketch but draws no virtual face.
+  An **Open** trailing edge has no closed profile to patch, so its preview also
+  frames the sketch without a virtual face.
 - A scripted `plugin.run` with `preview: true` runs that same preview path on the
   session, so it also makes the preview surface as part of its one undo step.
 - Choosing a **construction plane** or an existing **sketch in the browser**, and
@@ -234,8 +271,8 @@ existing sketch (including a name with a space), custom Selig coordinates, custo
 Lednicer coordinates with an open trailing edge, updating every parameter,
 changing the plane, flipping, the 200-point cap, prefilling from the dialog hook,
 the Airfoil Sketches panel and its create/edit actions, and invalid input (28
-cases). The Rust crate also has 14 unit tests for the dialog-hook patches and
-panel rows:
+cases). The Rust crate also has 25 unit tests for the dialog-hook patches, the
+trailing-edge gap and point geometry and panel rows:
 
 ```sh
 cd airfoil-sketch-src && cargo test --release
@@ -266,6 +303,6 @@ This writes `airfoil-sketch.zip` with `plugin.json`, `airfoil-sketch.wasm` and
 `airfoil-sketch.zip` as the package and `docs/cover.png` as the cover. To publish
 a version, rebuild the zip from the same `plugin.json`, commit it with this file
 and the cover on the default branch, make `solidcraft-workshop.json`'s `version`
-match, then push a tag named `v0.4.1` (or `0.4.1`). The Workshop reads the files
+match, then push a tag named `v0.5.0` (or `0.5.0`). The Workshop reads the files
 at that tag. See
 [Publishing on the SolidCraft Workshop](https://workshop.solidcraft.io/docs/publishing).

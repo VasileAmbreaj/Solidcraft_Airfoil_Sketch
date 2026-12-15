@@ -32,6 +32,88 @@ impl Profile {
     pub fn total_points(&self) -> usize {
         self.upper.len() + self.lower.len() - 2
     }
+
+    /// `count` points evenly spaced on the straight segment from the lower
+    /// trailing-edge point to the upper trailing-edge point, excluding both
+    /// ends and following the line from lower to upper. The points are
+    /// collinear with the two ends, so the segment stays a straight line.
+    pub fn trailing_edge_interior(&self, count: usize) -> Vec<Point> {
+        if count == 0 || self.upper.is_empty() || self.lower.is_empty() {
+            return Vec::new();
+        }
+        let upper = self.upper[0];
+        let lower = self.lower[self.lower.len() - 1];
+        (1..=count)
+            .map(|step| {
+                let t = step as f64 / (count + 1) as f64;
+                Point {
+                    x: lower.x + (upper.x - lower.x) * t,
+                    y: lower.y + (upper.y - lower.y) * t,
+                }
+            })
+            .collect()
+    }
+
+    /// Shift the two surfaces symmetrically so their trailing-edge points are
+    /// exactly `gap_mm` apart at this chord. The taper is linear in chordwise
+    /// position, so the leading edge and the camber line stay where they are.
+    ///
+    /// Both trailing-edge x coordinates are snapped together first, so the
+    /// closing segment is vertical in profile coordinates and its length is the
+    /// y difference. That keeps the target exact for files whose two trailing
+    /// edge points do not share an x, and after chord scaling, tilt and origin.
+    pub fn set_trailing_edge_gap(&mut self, gap_mm: f64, chord: f64) -> Result<(), AirfoilError> {
+        if !gap_mm.is_finite() || gap_mm < 0.0 {
+            return Err(AirfoilError::Invalid(
+                "the trailing edge gap must be zero or greater, in mm".into(),
+            ));
+        }
+        if !chord.is_finite() || chord <= 0.0 {
+            return Err(AirfoilError::Invalid(
+                "the chord must be greater than zero".into(),
+            ));
+        }
+        if self.upper.len() < 2 || self.lower.len() < 2 {
+            return Err(AirfoilError::Invalid(
+                "each surface needs at least two points".into(),
+            ));
+        }
+
+        let x_le = self.upper[self.upper.len() - 1].x;
+        let x_te = 0.5 * (self.upper[0].x + self.lower[self.lower.len() - 1].x);
+        let span = x_te - x_le;
+        if !span.is_finite() || span <= 1e-9 {
+            return Err(AirfoilError::Invalid(
+                "the trailing edge must be to the right of the leading edge".into(),
+            ));
+        }
+
+        self.upper[0].x = x_te;
+        let lower_last = self.lower.len() - 1;
+        self.lower[lower_last].x = x_te;
+
+        let baseline = self.upper[0].y - self.lower[lower_last].y;
+        let target = gap_mm / chord;
+        let delta = target - baseline;
+        let factor = |point: Point| ((point.x - x_le) / span).clamp(0.0, 1.0);
+
+        for point in &mut self.upper {
+            point.y += 0.5 * delta * factor(*point);
+        }
+        for point in &mut self.lower {
+            point.y -= 0.5 * delta * factor(*point);
+        }
+
+        self.trailing_edge_closed = gap_mm <= 0.0;
+        if self.trailing_edge_closed {
+            // The two offsets meet exactly; share one point so the splines join.
+            self.lower[lower_last] = self.upper[0];
+            self.trailing_edge_gap = 0.0;
+        } else {
+            self.trailing_edge_gap = target;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug)]
